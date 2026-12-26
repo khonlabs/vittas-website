@@ -1,0 +1,30 @@
+[lint]
+maxWarnings = 0
+ignorePatterns = ["*.gen.ts"]
+
+[lint.categories]
+correctness = "error"
+
+[lint.rules]
+"react/react-in-jsx-scope" = "off"
+# An SVG with role="img" is right as it is
+"jsx-a11y/prefer-tag-over-role" = "off"
+"@typescript-eslint/consistent-type-imports" = "error"
+"eqeqeq" = ["error", "smart"]
+"prefer-template" = "error"
+"react/button-has-type" = "error"
+"react/jsx-no-target-blank" = "error"
+"react-hooks/hooks" = "error"
+
+[fmt]
+printWidth = 110
+semi = false
+singleQuote = true
+ignorePatterns = ["*.md", "*.gen.ts"]
+
+[fmt.sortImports]
+newlinesBetween = false
+
+[[fmt.overrides]]
+files = ["*.css", "*.yml", "*.yaml"]
+options = { singleQuote = false }

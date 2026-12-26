@@ -1,0 +1,286 @@
+@import "tailwindcss";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * The same tokens as the web app has in its dark theme. Everything is gray, square and flat. Red is only for what is
+ * broken, blue only for links, and the hues of the layers only for bars in a trace.
+ */
+:root {
+  color-scheme: dark;
+  --background: #0c0e10;
+  --card: #131619;
+  --muted: #1c2024;
+  --accent: #272c31;
+  --foreground: #f3f5f6;
+  --body: #c4c9ce;
+  --muted-foreground: #90969c;
+  --border: #2b3035;
+  --border-button: #474d53;
+  --grid-dot: #3d4246;
+  --link: #74b3f7;
+  --primary: #eff3f4;
+  --primary-foreground: #0f1419;
+  --critical: #f4212e;
+  --critical-ink: #ff6b74;
+  --critical-soft: #351216;
+  --dot: #7e8082;
+  --bar: #616465;
+
+  --l-request: #505356;
+  --l-middleware: #a2a5a7;
+  --l-guard: #a2a5a7;
+  --l-pipe: #a2a5a7;
+  --l-handler: #338ced;
+  --l-provider: #d28e05;
+  --l-db: #00a888;
+  --l-external: #ffffff;
+
+  /* The bar on top, which sticky parts and anchors have to clear */
+  --nav: 3.25rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-foreground: var(--foreground);
+  --color-body: var(--body);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-button: var(--border-button);
+  --color-link: var(--link);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-critical: var(--critical);
+  --color-critical-ink: var(--critical-ink);
+  --color-critical-soft: var(--critical-soft);
+
+  --font-sans: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-padding-top: calc(var(--nav) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    @apply bg-background text-body font-sans text-sm antialiased;
+    font-variant-ligatures: none;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-foreground text-balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* The paler part of an icon */
+.icon-tone {
+  opacity: 0.35;
+}
+
+/* The width that every section shares, with the two lines that run down the page */
+@utility rails {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 82rem;
+  border-inline-width: 1px;
+}
+
+@utility gutter {
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+@utility dot-grid {
+  background-image: conic-gradient(from 270deg at 2px 2px, var(--grid-dot) 90deg, transparent 0);
+  background-position: center;
+  background-size: 20px 20px;
+}
+
+/* The opening story. `--p` is how far the visitor has scrolled through it, from 0 to 1. */
+@layer components {
+  .story {
+    --p: 0;
+    position: relative;
+    height: 460svh;
+  }
+  .story[data-scene="failed"] {
+    height: 100svh;
+  }
+  .story:not([data-scene="failed"]) .still-logo {
+    @media (scripting: enabled) {
+      display: none;
+    }
+  }
+  .story-intro {
+    opacity: calc(1 - (var(--p) - 0.03) / 0.09);
+    transform: translateY(calc(var(--p) * -45svh));
+    /* Keeps the text readable in front of the scene */
+    background: linear-gradient(to top, var(--background) 48%, transparent 72%);
+    @media (width >= 64rem) {
+      background: linear-gradient(to right, var(--background) 12%, transparent 58%);
+    }
+  }
+  /* One line across the whole screen above the four facts */
+  .facts {
+    box-shadow:
+      0 -1px var(--border),
+      -100vw -1px var(--border),
+      100vw -1px var(--border);
+    clip-path: inset(-1px -100vw 0);
+  }
+  .story-caption {
+    opacity: min((var(--p) - var(--from)) / 0.05, (var(--to) - var(--p)) / 0.05);
+    transform: translateY(calc(max(0, var(--from) + 0.06 - var(--p)) * 300px));
+    text-shadow:
+      0 0 24px var(--background),
+      0 0 8px var(--background),
+      0 0 2px var(--background);
+  }
+  @media (prefers-reduced-motion: reduce), (scripting: none), (height < 34rem) {
+    .story {
+      height: 100svh;
+      min-height: 34rem;
+    }
+    .story-caption {
+      display: none;
+    }
+  }
+
+  .broken {
+    position: relative;
+    display: inline-block;
+  }
+  .broken > span {
+    display: block;
+    clip-path: inset(-20% -10% 45.5% -10%);
+  }
+  .broken::after {
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    clip-path: inset(56.5% -20% -20% -10%);
+    transform: translateX(0.11em);
+    animation: break 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) 1.1s backwards;
+  }
+  @keyframes break {
+    from {
+      transform: none;
+    }
+  }
+}
+
+/* Bars of a trace. The app's own work has a hue, and the layers around it are gray with their own pattern. */
+@layer components {
+  .trace-bar {
+    --fill: var(--bar);
+    position: absolute;
+    top: 50%;
+    height: 0.875rem;
+    min-width: 3px;
+    translate: 0 -50%;
+    background: var(--fill);
+    transform-origin: left;
+    @media (width < 40rem) {
+      height: 0.625rem;
+    }
+  }
+  .trace-bar[data-layer="handler"] {
+    --fill: var(--l-handler);
+  }
+  .trace-bar[data-layer="provider"] {
+    --fill: var(--l-provider);
+  }
+  .trace-bar[data-layer="middleware"] {
+    --fill: var(--l-middleware);
+  }
+  .trace-bar[data-layer="guard"] {
+    --fill: repeating-linear-gradient(45deg, var(--l-guard) 0 3px, #5f6264 3px 6px);
+  }
+  .trace-bar[data-layer="pipe"] {
+    --fill: conic-gradient(from 270deg at 2px 2px, var(--l-pipe) 90deg, #5f6264 0) 0 0 / 4px 4px;
+  }
+  .trace-bar[data-layer="external"] {
+    --fill: repeating-linear-gradient(45deg, var(--l-external) 0 3px, #8d8f91 3px 6px);
+  }
+  .trace-bar-hollow {
+    background: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--dot);
+  }
+  .trace-bar-failed {
+    min-width: 6px;
+    background: var(--critical);
+  }
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .trace-rows .trace-bar {
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .trace-rows[data-seen="false"] .trace-bar {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* Cells that share one line with their neighbors */
+@layer components {
+  .features {
+    display: grid;
+    /* Lines between the cells: the gap to the right, and a border on top of each cell */
+    column-gap: 1px;
+    background: var(--border);
+    & > * {
+      background: var(--background);
+    }
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+}
+
+@utility half {
+  background: linear-gradient(to right, var(--foreground) 50%, transparent 50%);
+}
+
+@layer components {
+  .features-4 {
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+@layer components {
+  .features > * {
+    border-top: 1px solid var(--border);
+    margin-top: -1px;
+  }
+}
