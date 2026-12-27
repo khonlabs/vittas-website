@@ -18,6 +18,7 @@ import { VitthasModule } from '@vitthas/nestjs'
 })
 export class AppModule {}`,
     added: [2, 5],
+    guide: 'nestjs',
     note: 'Your controllers and providers stay as they are.',
   },
   {
@@ -29,6 +30,7 @@ import { Elysia } from 'elysia'
 
 const app = new Elysia().use(vitthas())`,
     added: [1, 4],
+    guide: 'elysia',
     note: 'Add it before your first route.',
   },
   {
@@ -40,6 +42,7 @@ import { Hono } from 'hono'
 
 const app = vitthas(new Hono())`,
     added: [1, 4],
+    guide: 'hono',
     note: 'Wrap your app where you create it.',
   },
   {
@@ -48,6 +51,7 @@ const app = vitthas(new Hono())`,
     file: '.env',
     code: ENV,
     added: [2, 3],
+    guide: 'opentelemetry',
     note: 'Point the OpenTelemetry SDK of your language at Vitthas. No code changes.',
   },
 ]

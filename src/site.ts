@@ -3,10 +3,13 @@ export const ADDRESS = 'https://getvitthas.khonlabs.com'
 
 /** Every address that the site links to, so a move changes one line. */
 const REPOSITORY = 'https://github.com/khonlabs/vitthas-demo'
+const DOCS = 'https://vitthas.mintlify.app'
 
 export const LINKS = {
   github: REPOSITORY,
-  docs: `${REPOSITORY}#readme`,
+  docs: DOCS,
+  ownDomain: `${DOCS}/self-hosting/https`,
+  sdks: `${DOCS}/sdks`,
   license: `${REPOSITORY}/blob/main/LICENSE`,
   releases: `${REPOSITORY}/releases`,
   issues: `${REPOSITORY}/issues`,

@@ -55,7 +55,15 @@ export function Install() {
               </code>
             </pre>
           </div>
-          <p className="mt-4 text-[13px] leading-6">{framework.note}</p>
+          <p className="mt-4 text-[13px] leading-6">
+            {framework.note}{' '}
+            <a
+              href={`${LINKS.sdks}/${framework.guide}`}
+              className="text-link underline underline-offset-4 hover:no-underline"
+            >
+              Read the guide
+            </a>
+          </p>
         </Step>
         <Step number={3} title="Call your API once">
           <p className="max-w-[38rem] text-[15px] leading-7">
@@ -63,7 +71,7 @@ export function Install() {
             members, is set up in the web app when you need it.
           </p>
           <a
-            href={LINKS.docs}
+            href={LINKS.ownDomain}
             className="mt-4 inline-block text-[13px] text-link underline underline-offset-4 hover:no-underline"
           >
             Read how to use your own domain
