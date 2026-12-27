@@ -14,6 +14,7 @@ The site is in English. Only the conversation with the project owner is in Thai.
 
 - Never invent a customer, a logo, a quote or a number. A number on the page has a source in the product's repository, such as `docs/wiki/evaluation.md`, and links to it
 - Data of the sample shop has the "Sample data" tag. The names, times and errors come from `packages/simulator` of the product
+- The pictures of the app show the sample shop, sent with the seed of its scenario (`simulate({ seed: scenario.seed })`), so they have the same numbers as the rest of the page
 - Only show what is released. Check the product's releases before adding a framework or a feature
 - `src/data/compare.ts` says when each product was checked and links to the source of each answer. Check again before changing it, and keep the group of rows where others are ahead
 

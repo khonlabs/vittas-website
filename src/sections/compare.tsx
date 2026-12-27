@@ -34,7 +34,7 @@ export function Compare() {
       }
     >
       <div className="border-t">
-        <fieldset className="flex overflow-x-auto border-b lg:hidden">
+        <fieldset className="flex min-w-0 overflow-x-auto border-b lg:hidden">
           <legend className="sr-only">Compare Vitthas with</legend>
           {OTHERS.map(({ id, name }) => (
             <button

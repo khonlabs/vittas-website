@@ -1,4 +1,5 @@
 import { SampleTag, Section } from '~/components/section'
+import phone from '~/images/overview-phone.webp'
 import small from '~/images/overview-small.webp'
 import large from '~/images/overview.webp'
 
@@ -11,19 +12,20 @@ export function Overview() {
       aside={<SampleTag />}
     >
       <div className="dot-grid border-t px-3 py-8 sm:px-8 lg:px-14 lg:py-14">
-        {/* A phone gets the part with the answer instead of the whole screen in tiny letters */}
-        <div className="overflow-hidden border border-border-button bg-background">
+        {/* On a phone, the page of a phone. The large one would have tiny letters there */}
+        <picture>
+          <source media="(max-width: 39.99rem)" srcSet={phone} width={1170} height={2172} />
           <img
             src={large}
             srcSet={`${small} 1280w, ${large} 2560w`}
-            sizes="(min-width: 82rem) 74rem, (min-width: 48rem) 92vw, 60rem"
+            sizes="(min-width: 82rem) 74rem, 92vw"
             width={2560}
             height={1600}
             loading="lazy"
-            alt="The overview of the sample shop. Its first line says that POST /orders is failing 16% of requests and GET /orders is 5.4 times slower, and the second line that it started after deploying orders-api v2.14.0. Below are the number of requests, the failure rate, the response times and the open issues."
-            className="block h-auto w-full max-md:w-[60rem] max-md:max-w-none max-md:-translate-x-[11.6rem]"
+            alt="The overview of the sample shop. Its first line says that POST /orders is failing 16% of requests and GET /orders is 5.4 times slower, and the second line that it started after deploying orders-api v2.14.0. Below are the number of requests, the failure rate, the response time and the data transfer, then the issues that need attention."
+            className="mx-auto block h-auto w-full border border-border-button max-sm:max-w-sm"
           />
-        </div>
+        </picture>
       </div>
     </Section>
   )

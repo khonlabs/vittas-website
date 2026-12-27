@@ -1,12 +1,26 @@
-import { type ReactNode, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useState } from 'react'
 import { Command } from '~/components/command'
 import { Section } from '~/components/section'
-import { FRAMEWORKS } from '~/data/frameworks'
+import { LANGUAGES } from '~/data/frameworks'
 import { INSTALL, LINKS } from '~/site'
+
+const FRAMEWORKS = LANGUAGES.flatMap(({ frameworks }) => frameworks)
+
+/** How far an arrow key moves between the frameworks. */
+const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 export function Install() {
   const [id, setId] = useState(FRAMEWORKS[0].id)
   const framework = FRAMEWORKS.find((one) => one.id === id) ?? FRAMEWORKS[0]
+
+  const move = (event: KeyboardEvent) => {
+    const by = MOVES[event.key]
+    if (!by) return
+    event.preventDefault()
+    const next = FRAMEWORKS.at((FRAMEWORKS.indexOf(framework) + by) % FRAMEWORKS.length)!
+    setId(next.id)
+    document.getElementById(`tab-${next.id}`)?.focus()
+  }
   return (
     <Section
       id="install"
@@ -22,25 +36,43 @@ export function Install() {
           </p>
         </Step>
         <Step number={2} title="Add it to your app">
-          <div role="tablist" aria-label="Your framework" className="flex overflow-x-auto border border-b-0">
-            {FRAMEWORKS.map(({ id: value, name }) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                id={`tab-${value}`}
-                aria-selected={value === id}
-                aria-controls="framework"
-                onClick={() => setId(value)}
-                className="h-11 border-r px-4 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-selected:bg-card aria-selected:text-foreground sm:px-5"
+          <div role="tablist" aria-label="Your framework" className="border border-b-0">
+            {LANGUAGES.map(({ language, frameworks }) => (
+              <div
+                key={language}
+                role="presentation"
+                className="grid grid-cols-[6rem_minmax(0,1fr)] border-b last:border-b-0 sm:grid-cols-[7.5rem_minmax(0,1fr)]"
               >
-                {name}
-              </button>
+                <span
+                  aria-hidden
+                  className="border-r px-3 py-3 text-xs leading-5 text-muted-foreground sm:px-4"
+                >
+                  {language}
+                </span>
+                <div role="presentation" className="flex flex-wrap">
+                  {frameworks.map(({ id: value, name }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      id={`tab-${value}`}
+                      aria-selected={value === id}
+                      aria-controls="framework"
+                      tabIndex={value === id ? 0 : -1}
+                      onClick={() => setId(value)}
+                      onKeyDown={move}
+                      className="h-11 px-3 text-[13px] sm:px-4 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-selected:bg-accent aria-selected:text-foreground aria-selected:shadow-[inset_0_-2px_var(--foreground)]"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
           <div role="tabpanel" id="framework" aria-labelledby={`tab-${id}`} className="border bg-card">
             <p className="border-b px-4 py-2 text-xs text-muted-foreground">{framework.file}</p>
-            <pre className="min-h-[14.5rem] overflow-x-auto py-3 text-[13px] leading-6">
+            <pre className="min-h-[14.5rem] overflow-x-auto py-3 text-[13px] leading-6 [tab-size:4]">
               <code className="block w-max min-w-full">
                 {framework.code.split('\n').map((line, index) => (
                   <span

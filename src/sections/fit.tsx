@@ -4,8 +4,8 @@ import { Section } from '~/components/section'
 const GOOD = [
   ['A small team without DevOps', 'Someone writes the backend and also gets the call when it breaks.'],
   [
-    'Backends in TypeScript',
-    'NestJS, Elysia and Hono show every step. Express, Koa and any other language work through OpenTelemetry, with less detail.',
+    'Backends in TypeScript, Go or Java',
+    'There is an SDK for 11 frameworks, from NestJS and Express to Gin and Spring Boot. Anything else works through OpenTelemetry, with less detail.',
   ],
   ['Data that has to stay with you', 'Traces, logs and errors stay in databases on your own server.'],
   ['One server, not a cluster', 'The whole system starts with one Docker Compose file.'],

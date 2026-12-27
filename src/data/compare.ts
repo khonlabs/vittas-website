@@ -1,5 +1,5 @@
-/** What the comparison says, checked against the documentation of each product on this day. */
-export const CHECKED_ON = '26 December 2026'
+/** What the comparison says, checked against the documentation of each product on these days. */
+export const CHECKED_ON = '26 and 27 December 2026'
 
 export const PRODUCTS = [
   { id: 'vitthas', name: 'Vitthas' },
@@ -8,6 +8,11 @@ export const PRODUCTS = [
     name: 'Sentry',
     sources: [
       ['NestJS', 'https://docs.sentry.io/platforms/javascript/guides/nestjs/'],
+      ['Go', 'https://docs.sentry.io/platforms/go/tracing/instrumentation/auto-instrumentation/'],
+      [
+        'Spring Boot',
+        'https://docs.sentry.io/platforms/java/guides/spring-boot/tracing/instrumentation/custom-instrumentation/',
+      ],
       ['Self-hosted', 'https://develop.sentry.dev/self-hosted/'],
       ['OpenTelemetry', 'https://docs.sentry.io/concepts/otlp/'],
     ],
@@ -55,18 +60,18 @@ export const COMPARISON: { group: string; rows: Row[] }[] = [
       {
         feature: 'Guards, pipes and hooks as steps',
         cells: {
-          vitthas: ['yes', 'NestJS, Elysia, Hono'],
-          sentry: ['yes', 'NestJS, Elysia, Hono'],
-          signoz: ['partly', 'Controllers, with standard OpenTelemetry'],
-          grafana: ['partly', 'Controllers, with standard OpenTelemetry'],
+          vitthas: ['yes', '11 frameworks in TypeScript, Go and Java'],
+          sentry: ['yes', 'In TypeScript. By hand in Go and Java'],
+          signoz: ['partly', 'Middleware or controllers, with standard OpenTelemetry'],
+          grafana: ['partly', 'Middleware or controllers, with standard OpenTelemetry'],
           nestjs: ['yes', 'NestJS only'],
         },
       },
       {
         feature: 'Methods of your services as steps',
         cells: {
-          vitthas: ['yes', 'By itself in NestJS, one line each elsewhere'],
-          sentry: ['partly', 'A decorator on each method'],
+          vitthas: ['yes', 'By itself in NestJS and Spring Boot, one line each elsewhere'],
+          sentry: ['partly', 'A decorator or annotation on each'],
           signoz: ['partly', 'Written by hand'],
           grafana: ['partly', 'Written by hand'],
           nestjs: ['yes', 'By itself'],
