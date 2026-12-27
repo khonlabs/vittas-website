@@ -6,7 +6,7 @@ const NUMBERS = [
   {
     value: '1.7',
     unit: 'ms',
-    text: 'The most that the SDK added to the median response time, over every kind of request we tried.',
+    text: 'The most that the SDK added to the median response time in NestJS and Elysia, over every kind of request we tried.',
   },
   {
     value: '3,000',

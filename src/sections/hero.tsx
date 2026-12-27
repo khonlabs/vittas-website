@@ -18,7 +18,7 @@ const storyAt = (progress: number): Story => ({
 /** Where the opening is one still screen: without motion, and on a phone on its side, which can't fit the text. */
 const STILL = '(prefers-reduced-motion: reduce), (height < 34rem)'
 
-const FACTS = ['MIT license', 'On your own server', 'NestJS, Elysia, Hono', 'Any OpenTelemetry app']
+const FACTS = ['MIT license', 'On your own server', 'TypeScript, Go, Java', 'Any OpenTelemetry app']
 
 /**
  * The opening of the page. The logo is built from the steps of traces. Scrolling takes it apart into passing requests,

@@ -44,7 +44,7 @@ export function Features() {
         <Feature
           className="lg:col-span-2"
           title="Logs next to the request"
-          text="Lines from console, pino and the NestJS logger stay with the step that wrote them."
+          text="Lines from console, pino, slog, Logback and the logger of your framework stay with the step that wrote them."
         >
           <Logs />
         </Feature>
@@ -63,10 +63,16 @@ export function Features() {
           <Metrics />
         </Feature>
         <Feature
-          className="lg:col-span-6"
+          className="lg:col-span-2"
+          title="Easy to pass on"
+          text="A public link opens a copy without an account. It leaves out attributes and the names of people and machines, and it ends after 30 days."
+        >
+          <Share />
+        </Feature>
+        <Feature
+          className="lg:col-span-4"
           title="Ask from Claude or ChatGPT"
           text="Assistants that support MCP can read your issues, traces, logs and metrics after you sign in and allow it. They can't change anything."
-          wide
         >
           <Assistant />
         </Feature>
@@ -79,26 +85,21 @@ function Feature({
   title,
   text,
   className,
-  wide = false,
   children,
 }: {
   title: string
   text: string
   className: string
-  /** Puts the text next to the picture instead of above it. */
-  wide?: boolean
   children: ReactNode
 }) {
   return (
     // Two rows of the grid around it, so the pictures of neighbors start at the same height
-    <article
-      className={`row-span-2 grid min-w-0 grid-rows-subgrid gap-0 ${wide ? 'lg:row-span-1 lg:grid-cols-[1fr_2fr] lg:grid-rows-none' : ''} ${className}`}
-    >
+    <article className={`row-span-2 grid min-w-0 grid-rows-subgrid gap-0 ${className}`}>
       <div className="px-5 pt-7 pb-6 sm:px-7">
         <h3 className="text-lg font-medium tracking-[-0.02em]">{title}</h3>
         <p className="mt-2.5 max-w-[36rem] text-[13px] leading-6">{text}</p>
       </div>
-      <div className={`min-w-0 border-t bg-card ${wide ? 'lg:border-t-0 lg:border-l' : ''}`}>{children}</div>
+      <div className="min-w-0 border-t bg-card">{children}</div>
     </article>
   )
 }
@@ -320,6 +321,25 @@ function Metrics() {
               <span key={index} className="flex-1 bg-(--bar)" style={{ height: `${height}%` }} />
             ))}
           </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The Share menu of an issue, an error or a request. */
+function Share() {
+  const ways = [
+    ['Copy link', 'For people in your organization'],
+    ['Copy as Markdown', 'For an issue tracker or an AI assistant'],
+    ['Create a public link', 'Opens this page without signing in'],
+  ]
+  return (
+    <ul className="text-xs leading-5">
+      {ways.map(([way, note]) => (
+        <li key={way} className="border-b px-5 py-3.5 last:border-b-0 sm:px-7">
+          <span className="block font-medium text-foreground">{way}</span>
+          <span className="block text-muted-foreground">{note}</span>
         </li>
       ))}
     </ul>
