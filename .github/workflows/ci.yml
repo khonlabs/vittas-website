@@ -25,4 +25,4 @@ jobs:
       - run: bun run check
       - run: bun lint
       - run: bun fmt --check
-      - run: docker build --tag vitthas-website .
+      - run: docker build --tag vittas-website .

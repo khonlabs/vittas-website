@@ -1,0 +1,26 @@
+.figures {
+  margin-top: clamp(3rem, 5vw, 5rem);
+  border-bottom: 1px solid var(--ink);
+}
+.figures div {
+  display: grid;
+  gap: 0.6rem 3rem;
+  padding-block: 1.6rem 1.8rem;
+  border-top: 1px solid var(--ink);
+}
+.figures dt {
+  font-size: clamp(2.6rem, 5.6vw, 5.4rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+.figures dd {
+  max-width: 36rem;
+  color: #333;
+  font-size: 1.12rem;
+}
+@media (min-width: 900px) {
+  .figures div {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}

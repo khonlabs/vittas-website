@@ -1,8 +1,10 @@
-# Vitthas website
+# Vittas website
 
-The website of [Vitthas](https://github.com/khonlabs/vitthas-demo), which finds out why your backend broke. It says what the product does, who it is for and how it compares with others.
+The website of [Vittas](https://github.com/khonlabs/vittas-poc), which finds out why your backend broke. It is live at [vittas.dev](https://vittas.dev).
 
-![The Vitthas logo, built from the steps of traces, next to the words "Find out why your backend broke"](public/og.jpg)
+![A 500 made of black bars with red light behind it, and the words "Find out why your backend broke"](public/og.jpg)
+
+The page opens with a film that the scroll moves through: out of a 500, into the traffic, into the one request that failed, through its 16 steps, to the line that broke and back to the deploy that brought it. It is drawn with WebGL 2, without a library.
 
 ## Run it
 
@@ -28,8 +30,8 @@ Open <http://localhost:3100>.
 The build is plain files, so any web server can serve `dist/client`. The [Dockerfile](Dockerfile) does it with Caddy on port 80.
 
 ```sh
-docker build --tag vitthas-website .
-docker run --publish 8080:80 vitthas-website
+docker build --tag vittas-website .
+docker run --publish 8080:80 vittas-website
 ```
 
 When the address changes, change `ADDRESS` in [src/site.ts](src/site.ts), which link previews and search engines use.
