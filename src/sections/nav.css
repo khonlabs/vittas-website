@@ -1,0 +1,75 @@
+.top {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  height: var(--top);
+  padding-inline: var(--side);
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  transition:
+    color 0.25s,
+    background-color 0.25s;
+}
+.top.on-paper {
+  color: var(--ink);
+  background: var(--paper);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 640;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  margin-right: auto;
+}
+.brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.top nav {
+  display: flex;
+  gap: 1.75rem;
+  font-size: 0.98rem;
+}
+.top nav a {
+  text-decoration: none;
+  padding-block: 0.5rem;
+}
+.top nav a:hover {
+  text-decoration: underline;
+}
+.top .button {
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  font-size: 0.98rem;
+}
+.on-paper .line {
+  border-color: var(--ink);
+  background: none;
+}
+.on-paper .line:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+[data-mode="plain"] .top:not(.on-paper) {
+  background: var(--night);
+}
+
+@media (max-width: 899px) {
+  .top {
+    gap: 1rem;
+  }
+  .top nav {
+    display: none;
+  }
+}
+/* A phone on its side */
+@media (max-height: 520px) and (min-width: 560px) {
+  :root {
+    --top: 3.25rem;
+  }
+}

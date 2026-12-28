@@ -1,0 +1,63 @@
+.connect {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 5vw, 5rem);
+  margin-top: clamp(3rem, 5vw, 5rem);
+}
+@media (min-width: 900px) {
+  .connect {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.names {
+  display: grid;
+}
+.names section {
+  display: grid;
+  gap: 0.35rem 1.5rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+.names section:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 560px) {
+  .names section {
+    grid-template-columns: 8.5rem 1fr;
+  }
+}
+.names h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--gray);
+  line-height: 2.6rem;
+}
+.names div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.35rem;
+}
+.names button {
+  min-height: 2.6rem;
+  padding: 0.25rem 0.65rem 0.35rem;
+  font-size: clamp(1.3rem, 1.9vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.names button:hover {
+  background: #ececec;
+}
+.names [aria-pressed="true"],
+.names [aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.connect .sample {
+  position: sticky;
+  top: calc(var(--top) + 1.5rem);
+}
+.connect .sample pre {
+  min-height: 17rem;
+}

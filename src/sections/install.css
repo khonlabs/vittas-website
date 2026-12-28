@@ -1,0 +1,26 @@
+.ways {
+  display: grid;
+  gap: 3.5rem clamp(2rem, 5vw, 5rem);
+  margin-top: clamp(3rem, 5vw, 5rem);
+}
+@media (min-width: 900px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+}
+.ways > div {
+  display: grid;
+  gap: 1.2rem;
+  align-content: start;
+  min-width: 0;
+  border-top: 1px solid var(--ink);
+  padding-top: 1.5rem;
+}
+.ways h3 {
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.05;
+}
+.ways > div > p {
+  max-width: 34rem;
+  color: #333;
+}

@@ -1,0 +1,217 @@
+/* The zero of Hubot Sans has a bar in it, which makes a 500 hard to read. This is the one of its sister font */
+@font-face {
+  font-family: "Plain Zero";
+  src: url("./fonts/plain-zero.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+30;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #050505;
+  --light: #fff;
+  --soft: #b9b6b2;
+  --red: #ff2d14;
+  --red-soft: #ff8a78;
+  --paper: #fff;
+  --ink: #0b0b0b;
+  --gray: #5e5e5e;
+  --rule: #d8d8d8;
+  --red-ink: #d11f08;
+  --sans: 'Plain Zero', 'Hubot Sans Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --side: clamp(1.25rem, 3.6vw, 4rem);
+  --top: 4.25rem;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  background: var(--night);
+  color: var(--light);
+  font: 400 1.0625rem/1.55 var(--sans);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+}
+/* An arrow in the code is two characters, not a sign */
+pre,
+.mono,
+.steps,
+.ladder button,
+.pin,
+.broke .error,
+.opened .problem,
+.code figcaption {
+  font-variant-ligatures: none !important;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+h1,
+h2,
+h3,
+dt {
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+ol {
+  list-style: none;
+  padding: 0;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+pre {
+  overflow-x: auto;
+  font: 400 var(--code, 0.88rem) / 1.75 var(--mono);
+  tab-size: 4;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 0.75rem;
+  left: 50%;
+  translate: -50% -5rem;
+  background: #fff;
+  color: #000;
+  padding: 0.6rem 1rem;
+}
+.skip:focus {
+  translate: -50% 0;
+}
+
+/* Buttons are bars too */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.875rem;
+  padding: 0.55rem 1.25rem;
+  font-weight: 580;
+  line-height: 1.2;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.solid {
+  background: #fff;
+  color: #000;
+}
+.solid:hover {
+  background: #dcdad6;
+}
+.line {
+  border-color: rgb(255 255 255 / 0.42);
+  background: rgb(0 0 0 / 0.35);
+}
+.line:hover {
+  border-color: #fff;
+  background: #000;
+}
+.ink {
+  background: var(--ink);
+  color: #fff;
+}
+.ink:hover {
+  background: #3a3a3a;
+}
+.edge {
+  border-color: var(--ink);
+}
+.edge:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+@media (max-width: 480px) {
+  .actions {
+    gap: 0.5rem;
+  }
+}
+
+/* What can't do anything without scripts */
+@media (scripting: none) {
+  .scripted,
+  .copy {
+    display: none;
+  }
+  .names button {
+    pointer-events: none;
+  }
+}
+
+/* The light at the end of the film is the paper of the rest */
+#paper {
+  position: relative;
+  z-index: 2;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+}
+#paper > section {
+  padding-block: clamp(5rem, 9vw, 9rem);
+}
+.inner {
+  padding-inline: var(--side);
+}
+#paper h2 {
+  font-size: clamp(2.1rem, 4.6vw, 4.6rem);
+  line-height: 1;
+  max-width: 17ch;
+}
+.head {
+  display: grid;
+  gap: 1.5rem 3rem;
+  align-items: end;
+}
+.head p {
+  max-width: 36rem;
+  color: #333;
+  font-size: 1.12rem;
+}
+@media (min-width: 900px) {
+  .inner .head {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .inner .head p {
+    justify-self: end;
+  }
+}

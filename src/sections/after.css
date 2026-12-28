@@ -1,0 +1,78 @@
+/* Each step is a bar on a timeline */
+.chain {
+  margin-top: clamp(3rem, 5vw, 5rem);
+}
+.chain li {
+  display: grid;
+  gap: 0.9rem 2.5rem;
+  padding-block: 0.7rem;
+}
+.chain h3 {
+  background: var(--ink);
+  color: #fff;
+  padding: 1.05rem 1.25rem 1.15rem;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.chain li:nth-child(2) h3 {
+  background: var(--red);
+}
+.chain p {
+  max-width: 34rem;
+  color: #333;
+}
+@media (min-width: 900px) {
+  .chain li {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .chain h3 {
+    margin-left: var(--from);
+    width: var(--long);
+  }
+}
+.chain li:nth-child(1) {
+  --from: 0%;
+  --long: 100%;
+}
+.chain li:nth-child(2) {
+  --from: 4%;
+  --long: 60%;
+}
+.chain li:nth-child(3) {
+  --from: 10%;
+  --long: 52%;
+}
+.chain li:nth-child(4) {
+  --from: 18%;
+  --long: 54%;
+}
+.chain li:nth-child(5) {
+  --from: 26%;
+  --long: 50%;
+}
+.chain li:nth-child(6) {
+  --from: 34%;
+  --long: 62%;
+}
+.chain li:nth-child(7) {
+  --from: 40%;
+  --long: 60%;
+}
+.chain li:nth-child(8) {
+  --from: 46%;
+  --long: 54%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grows h3 {
+    clip-path: inset(0 100% 0 0);
+  }
+  .grows h3,
+  .grown h3 {
+    transition: clip-path 0.9s var(--ease);
+  }
+  .grown h3 {
+    clip-path: inset(0);
+  }
+}

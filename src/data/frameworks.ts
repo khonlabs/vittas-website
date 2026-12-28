@@ -1,57 +1,48 @@
-const RECEIVER = 'http://localhost:4318'
-
-/** The SDK that the newest release of Vitthas installs. */
-const SDK_VERSION = '0.7.0'
-
-const ENV = `OTEL_SERVICE_NAME=my-api
-OTEL_EXPORTER_OTLP_ENDPOINT=${RECEIVER}
-OTEL_EXPORTER_OTLP_HEADERS=x-vitthas-key=vt_YOUR_API_KEY`
-
-const GO = 'github.com/khonlabs/vitthas-demo/sdks/go'
-
-/** Wraps an app of Node.js where it is made. */
-const wrapped = (id: string, imports: string, app: string) => ({
-  id,
-  file: 'src/index.ts',
-  code: `import { vitthas } from '@vitthas/${id}'
-${imports}
-
-const app = vitthas(${app})`,
-  added: [1, 4],
-  guide: id,
-  note: 'Wrap your app where you create it.',
-})
-
-const go = (id: string, imports: string[], lines: string[], added: number[], note: string) => ({
-  id,
-  file: 'main.go',
-  code: `import (
-${[...imports, `${GO}/vitthas${id}`].map((name) => `\t"${name}"`).join('\n')}
-)
-
-func main() {
-${lines.map((line) => `\t${line}`).join('\n')}
-
-\t// Your middleware and routes come after it
-}`,
-  added,
-  guide: id,
-  note,
-})
-
+/** The frameworks that have an SDK, with the code from the Connect page of the product. */
 type Framework = {
+  /** The end of the address of its guide. */
   id: string
   name: string
   file: string
   code: string
   /** The lines to add, counted from 1. */
   added: number[]
-  /** The page in the documentation. */
-  guide: string
-  note: string
 }
 
-/** How an app connects. The page in Vitthas writes the same with the real address and key filled in. */
+const NODE = 'src/index.ts'
+const GO = 'github.com/khonlabs/vittas-poc/sdks/go'
+
+/** Frameworks whose app goes through one function. */
+const wrapped = (id: string, name: string, imports: string, app: string): Framework => ({
+  id,
+  name,
+  file: NODE,
+  code: `import { vittas } from '@vittas/${id}'
+${imports}
+
+const app = vittas(${app})`,
+  added: [1, 4],
+})
+
+const go = (id: string, name: string, setup: string[], own?: string): Framework => {
+  const imports = [...(own ? [own] : []), `${GO}/vittas${id}`]
+  return {
+    id,
+    name,
+    file: 'main.go',
+    code: `import (
+${imports.map((one) => `\t"${one}"`).join('\n')}
+)
+
+func main() {
+${setup.map((line) => `\t${line}`).join('\n')}
+
+	// Your middleware and routes come after it
+}`,
+    added: [1 + imports.length, 4 + imports.length + setup.length],
+  }
+}
+
 export const LANGUAGES: { language: string; frameworks: Framework[] }[] = [
   {
     language: 'TypeScript',
@@ -61,103 +52,91 @@ export const LANGUAGES: { language: string; frameworks: Framework[] }[] = [
         name: 'NestJS',
         file: 'src/app.module.ts',
         code: `import { Module } from '@nestjs/common'
-import { VitthasModule } from '@vitthas/nestjs'
+import { VittasModule } from '@vittas/nestjs'
 
 @Module({
-  imports: [VitthasModule.forRoot()],
+  imports: [VittasModule.forRoot()],
 })
 export class AppModule {}`,
         added: [2, 5],
-        guide: 'nestjs',
-        note: 'Your controllers and providers stay as they are.',
       },
       {
         id: 'elysia',
         name: 'Elysia',
-        file: 'src/index.ts',
-        code: `import { vitthas } from '@vitthas/elysia'
+        file: NODE,
+        code: `import { vittas } from '@vittas/elysia'
 import { Elysia } from 'elysia'
 
-const app = new Elysia().use(vitthas())`,
+const app = new Elysia().use(vittas())`,
         added: [1, 4],
-        guide: 'elysia',
-        note: 'Add it before your first route.',
       },
-      { name: 'Hono', ...wrapped('hono', "import { Hono } from 'hono'", 'new Hono()') },
-      { name: 'Express', ...wrapped('express', "import express from 'express'", 'express()') },
-      { name: 'Fastify', ...wrapped('fastify', "import fastify from 'fastify'", 'fastify()') },
-      { name: 'Koa', ...wrapped('koa', "import Koa from 'koa'", 'new Koa()') },
+      wrapped('hono', 'Hono', "import { Hono } from 'hono'", 'new Hono()'),
+      wrapped('express', 'Express', "import express from 'express'", 'express()'),
+      wrapped('fastify', 'Fastify', "import fastify from 'fastify'", 'fastify()'),
+      wrapped('koa', 'Koa', "import Koa from 'koa'", 'new Koa()'),
     ],
   },
   {
     language: 'Go',
     frameworks: [
+      go('gin', 'Gin', ['r := gin.Default()', 'vittasgin.Use(r)'], 'github.com/gin-gonic/gin'),
+      go('chi', 'chi', ['r := vittaschi.NewRouter()']),
+      go('echo', 'Echo', ['e := vittasecho.New()']),
+      go('fiber', 'Fiber', ['app := vittasfiber.New(fiber.Config{})'], 'github.com/gofiber/fiber/v3'),
+    ],
+  },
+  {
+    language: 'Python',
+    frameworks: [
       {
-        name: 'Gin',
-        ...go(
-          'gin',
-          ['github.com/gin-gonic/gin'],
-          ['r := gin.Default()', 'vitthasgin.Use(r)'],
-          [3, 8],
-          'Add it right after you make the engine.',
-        ),
+        id: 'fastapi',
+        name: 'FastAPI',
+        file: 'main.py',
+        code: `from fastapi import FastAPI
+from vittas.fastapi import vittas
+
+app = vittas(FastAPI())`,
+        added: [2, 4],
       },
       {
-        name: 'chi',
-        ...go('chi', [], ['r := vitthaschi.NewRouter()'], [2, 6], 'Make every router with it.'),
-      },
-      {
-        name: 'Echo',
-        ...go('echo', [], ['e := vitthasecho.New()'], [2, 6], 'Make your app with it.'),
-      },
-      {
-        name: 'Fiber',
-        ...go(
-          'fiber',
-          ['github.com/gofiber/fiber/v3'],
-          ['app := vitthasfiber.New(fiber.Config{})'],
-          [3, 7],
-          'Make your app with it.',
-        ),
+        id: 'django',
+        name: 'Django',
+        file: 'settings.py',
+        code: `INSTALLED_APPS = [
+    "vittas.django",
+    # Your apps
+]`,
+        added: [2],
       },
     ],
   },
   {
-    language: 'Java',
+    language: 'Java and PHP',
     frameworks: [
       {
-        id: 'spring',
+        id: 'spring-boot',
         name: 'Spring Boot',
         file: 'build.gradle.kts',
-        code: `repositories {
-    mavenCentral()
-    maven {
-        url = uri("${RECEIVER}/sdk/maven")
-        setAllowInsecureProtocol(true)
-    }
+        code: `dependencies {
+    implementation("io.github.khonlabs:vittas-spring-boot-starter:0.11.0")
 }
 
-dependencies {
-    implementation("io.github.khonlabs:vitthas-spring-boot-starter:${SDK_VERSION}")
-}`,
-        added: [3, 4, 5, 6, 10],
-        guide: 'spring-boot',
-        note: 'Add it to your build, with Gradle or Maven. Your code stays as it is.',
+// Your code stays as it is`,
+        added: [2],
       },
-    ],
-  },
-  {
-    language: 'Others',
-    frameworks: [
       {
-        id: 'other',
-        name: 'OpenTelemetry',
-        file: '.env',
-        code: ENV,
-        added: [2, 3],
-        guide: 'opentelemetry',
-        note: 'Point the OpenTelemetry SDK of your language at Vitthas. No code changes.',
+        id: 'laravel',
+        name: 'Laravel',
+        file: 'Terminal',
+        code: `composer config repositories.vittas composer http://localhost:4318/sdk/composer
+composer config secure-http false  # only without HTTPS
+composer require vittas/laravel
+
+# Your code stays as it is`,
+        added: [1, 2, 3],
       },
     ],
   },
 ]
+
+export const FRAMEWORKS = LANGUAGES.flatMap(({ frameworks }) => frameworks)

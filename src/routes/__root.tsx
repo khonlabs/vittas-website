@@ -1,9 +1,9 @@
+import sans from '@fontsource-variable/hubot-sans/files/hubot-sans-latin-wdth-normal.woff2?url'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { ADDRESS, DESCRIPTION } from '~/site'
+import { PICK_MODE } from '~/scene/stage'
+import { ADDRESS, DESCRIPTION, TITLE } from '~/site'
 import css from '~/styles.css?url'
-
-const TITLE = 'Vitthas: find out why your backend broke'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -12,22 +12,24 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: TITLE },
       { name: 'description', content: DESCRIPTION },
-      { name: 'theme-color', content: '#0c0e10' },
+      { name: 'theme-color', content: '#050505' },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: DESCRIPTION },
-      { name: 'twitter:card', content: 'summary_large_image' },
       { property: 'og:url', content: ADDRESS },
       { property: 'og:image', content: `${ADDRESS}/og.jpg` },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },
       {
         property: 'og:image:alt',
-        content: 'Find out why your backend broke. The Vitthas logo, built from the steps of traces.',
+        content:
+          'Find out why your backend broke. Behind it stands a 500 made of black bars with red light behind them.',
       },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
       { rel: 'canonical', href: ADDRESS },
+      { rel: 'preload', href: sans, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: css },
       { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon.png' },
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
@@ -40,9 +42,11 @@ export const Route = createRootRoute({
 
 function Document({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The script below picks another mode before React starts
+    <html lang="en" data-mode="plain" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: PICK_MODE }} />
       </head>
       <body>
         {children}
