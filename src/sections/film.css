@@ -296,9 +296,10 @@ h1 {
   gap: 5px;
   min-width: 0;
 }
+/* A short chapter stays as wide as its name, and the long ones give way */
 .chapters li {
   flex: var(--long) 1 0;
-  min-width: 0;
+  min-width: max-content;
 }
 .chapters button {
   display: block;
@@ -327,9 +328,8 @@ h1 {
 .chapters span {
   display: block;
   margin-top: 0.4rem;
+  padding-right: 0.5rem;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .chapters [aria-current] {
   color: #fff;
