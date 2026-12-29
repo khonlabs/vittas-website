@@ -80,7 +80,7 @@ An option wins over the variable for the same thing. Logs and metrics are the ex
   Such as `production`. Without it, `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES`, then `NODE_ENV`.
 </Field>
 
-<Field name="layers" type="Record<string, Layer>">
+<Field name="layers" type="Record<string, 'middleware' | 'guard' | 'pipe'>">
   Sets the layer of a function by its name, when the SDK guesses wrong. See [layers](#layers).
 </Field>
 
@@ -129,47 +129,196 @@ const options = {
 
 ## Functions
 
-All of them come from the package of your framework.
+Import them from the package of your framework, such as `@vittas/express`. They return what you gave them with the same types, so your editor knows them as before.
 
-<Field name="traceService(object, name)" type="returns the object">
-  Shows every method of an object as a step, such as `orders.create`.
+| Function | Use it to |
+| --- | --- |
+| [`traceService`](#traceservice) | Show the methods of a service as steps |
+| [`traceJob`](#tracejob) | Give work outside of a request its own trace |
+| [`traceQueue`](#tracequeue) | Follow a BullMQ job back to its request |
+| [`traceGraphQL`](#tracegraphql) | Name GraphQL requests after their operation |
+| [`counter`](#counter), [`histogram`](#histogram), [`gauge`](#gauge) | Send your own metrics |
+| [`flush`](#flush) | Send what is waiting before your process ends |
+| [`startVittas`](#startvittas) | Start the SDK without a web server |
+
+### traceService
+
+```ts
+traceService(object, name)
+traceService(Class)
+```
+
+Shows every method of an object or a class as a step, such as `orders.create`. Methods that end within 1 ms, don't fail and call nothing are left out.
+
+<Field name="object" type="object">
+  The functions of your service. A frozen object or `import * as orders` can't be changed, so it keeps working but shows no steps.
 </Field>
 
-<Field name="traceService(Class)" type="returns the class">
-  Shows every method of a class as a step, including static ones.
+<Field name="name" type="string">
+  What comes before the name of the method. Only for an object, because a class has a name.
 </Field>
 
-<Field name="traceJob(name, run)" type="returns a function like run">
-  Gives every call of `run` a trace of its own. See [background jobs](/docs/sdks/services-and-jobs#background-jobs).
+<Field name="Class" type="class">
+  A class instead of an object. Its static methods are included.
 </Field>
 
-<Field name="traceQueue(queue)" type="all except NestJS, returns the queue">
-  Lets the jobs of a BullMQ queue continue the trace of the request that added them. The NestJS SDK does this by itself.
+```ts src/orders.ts
+import { traceService } from '@vittas/express'
+
+async function find(id: string) {
+  return { id, item: 'lamp' }
+}
+
+async function create(item: string) {
+  return { id: 'ord_1', item }
+}
+
+export const orders = traceService({ find, create }, 'orders')
+```
+
+In NestJS you don't need it for providers. [More about services](/docs/sdks/services-and-jobs#services)
+
+### traceJob
+
+```ts
+traceJob(name, run)
+```
+
+Returns a function that does the same as `run`. Every call of it is a trace of its own, with the errors that it throws.
+
+<Field name="name" type="string">
+  One name for each kind of job, such as `receipts`. An ID in it would make every run a job of its own.
 </Field>
 
-<Field name="traceGraphQL(schema)" type="all except NestJS, returns the schema">
-  Times the resolvers of a GraphQL schema, and names each request after its operation. The NestJS SDK does this by itself.
+<Field name="run" type="function">
+  What does the work. Its arguments and its result stay the same.
 </Field>
 
-<Field name="counter(name, { description, unit })" type="has add(value, attributes)">
-  Counts something that happens.
-</Field>
+```ts
+import { traceJob } from '@vittas/express'
 
-<Field name="histogram(name, { description, unit })" type="has record(value, attributes)">
-  Measures something whose size matters.
-</Field>
+setInterval(traceJob('refresh prices', refreshPrices), 60_000)
+```
 
-<Field name="gauge(name, read, { description, unit })" type="returns nothing">
-  Calls `read` every 30 seconds and sends the number. `read` can be async.
-</Field>
+[More about background jobs](/docs/sdks/services-and-jobs#background-jobs)
 
-<Field name="flush()" type="Promise">
-  Sends what is waiting now. Call it before `process.exit(0)`.
-</Field>
+### traceQueue
 
-<Field name="startVittas(options)" type="all except NestJS">
-  Starts the SDK in a process without a web server.
-</Field>
+```ts
+traceQueue(queue)
+```
+
+Lets the jobs of a BullMQ queue continue the trace of the request that added them. Wrap the worker with `traceJob` too. The NestJS SDK does this by itself and doesn't have the function.
+
+```ts
+import { traceJob, traceQueue } from '@vittas/express'
+import { Queue, Worker } from 'bullmq'
+
+export const receipts = traceQueue(new Queue('receipts', { connection }))
+
+new Worker('receipts', traceJob('receipts', sendReceipt), { connection })
+```
+
+[More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
+
+### traceGraphQL
+
+```ts
+traceGraphQL(schema)
+```
+
+Names each request after its operation, such as `QUERY Feed`, and times the resolvers. For any server that is built on `graphql`. The NestJS SDK does this by itself and doesn't have the function.
+
+```ts
+import { traceGraphQL } from '@vittas/express'
+import { makeExecutableSchema } from '@graphql-tools/schema'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+[More about GraphQL](/docs/sdks/services-and-jobs#graphql)
+
+### counter
+
+```ts
+counter(name, { description, unit })
+```
+
+Counts something that happens. It returns an object with `add(value, attributes)`. Create it once, outside of your handlers.
+
+```ts
+import { counter } from '@vittas/express'
+
+const ordersCreated = counter('orders.created', { description: 'Orders that were paid' })
+
+ordersCreated.add(1, { plan: 'pro' })
+```
+
+### histogram
+
+```ts
+histogram(name, { description, unit })
+```
+
+Measures something whose size matters. It returns an object with `record(value, attributes)`.
+
+```ts
+import { histogram } from '@vittas/express'
+
+const emailDuration = histogram('email.duration', { unit: 'ms' })
+
+const start = performance.now()
+await sendEmail()
+emailDuration.record(performance.now() - start)
+```
+
+### gauge
+
+```ts
+gauge(name, read, { description, unit })
+```
+
+Sends a number that goes up and down. The SDK calls `read` every 30 seconds, and `read` can be async. It returns nothing.
+
+```ts
+import { gauge } from '@vittas/express'
+
+gauge('queue.length', () => queue.length)
+```
+
+[More about metrics](/docs/sdks/metrics#add-your-own)
+
+### flush
+
+```ts
+flush()
+```
+
+Sends what is waiting now, and returns a `Promise` that ends when it's done. You only need it before you end the process yourself.
+
+```ts
+import { flush } from '@vittas/express'
+
+await flush()
+process.exit(0)
+```
+
+### startVittas
+
+```ts
+startVittas(options)
+```
+
+Starts the SDK in a process without a web server, such as a worker. It takes the same [options](#options). In NestJS, add `VittasModule.forRoot()` to the module that the worker starts with.
+
+```ts src/worker.ts
+import { startVittas, traceJob } from '@vittas/express'
+import { Worker } from 'bullmq'
+
+startVittas({ service: 'receipts-worker' })
+
+new Worker('receipts', traceJob('receipts', sendReceipt), { connection })
+```
 
 ## Fixed values
 
