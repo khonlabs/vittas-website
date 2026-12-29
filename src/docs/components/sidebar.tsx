@@ -2,7 +2,6 @@ import { useParams } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { firstOf, HOME, type Page, pathOf, sectionOf, SECTIONS } from '../navigation'
 import { DocsLink } from './docs-link'
-import { Logo } from './logo'
 
 export const SIDEBAR_ID = 'docs-menu'
 
@@ -39,7 +38,7 @@ export function Sidebar() {
             {'lists' in group ? (
               group.lists.map(({ title, pages }) => (
                 <section key={title}>
-                  <h3>{title}</h3>
+                  <h3 className="menu-divider">{title}</h3>
                   <PageLinks pages={pages} onOpen={close} />
                 </section>
               ))
@@ -59,7 +58,6 @@ function PageLinks({ pages, onOpen }: { pages: Page[]; onOpen: () => void }) {
       {pages.map(({ slug, label }) => (
         <li key={slug}>
           <DocsLink href={pathOf(slug)} onClick={onOpen}>
-            <Logo slug={slug} />
             {label}
           </DocsLink>
         </li>
