@@ -66,7 +66,7 @@ The SDK for [Gin](https://gin-gonic.com) 1.11 or later sends every step of your 
 </Steps>
 
 <Warning>
-  Call `vittasgin.Use` right after `gin.New()` or `gin.Default()`. Routes that were added before it are not measured, and the SDK says so in your terminal. If your app sets up OpenTelemetry itself, remove `otelgin`, or every request shows twice.
+  Call `vittasgin.Use` right after `gin.New()` or `gin.Default()`. Routes that were added before it are not measured, and the SDK says so in your terminal.
 </Warning>
 
 ## A full example

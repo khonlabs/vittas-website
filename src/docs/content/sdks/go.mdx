@@ -225,11 +225,18 @@ func main() {
   Go runs nothing after a panic that no code catches. The SDK keeps what Go prints in a file and sends it when your app starts again, so this needs a disk that is still there after a restart. A panic inside `vittas.Go` and `vittas.RunJob` is sent before the process ends. Go has only one place for such a file. When your app calls `debug.SetCrashOutput` as well, the later call wins and the other one gets nothing.
 </Note>
 
+## With your own OpenTelemetry
+
+An app that sets up OpenTelemetry itself sends what it always did. The SDK measures for Vittas beside it, so spans that your app makes itself only go where your setup sends them. Without a setup of your own, what your libraries measure goes to Vittas, from the first request on.
+
+- **Give your provider to `otel.SetTracerProvider`.** The SDK can't see it otherwise.
+- **Send only one of them to Vittas**, or every request is there twice. When your setup reads its address from `OTEL_EXPORTER_OTLP_ENDPOINT`, leave that as it is, and give the SDK its own with `vittas.Options{Endpoint: ..., APIKey: ...}`.
+- **An outgoing request that only the SDK measures carries its trace on.** The next service then continues a trace that your own backend doesn't know. When your setup measures the client as well, the trace of your setup goes on.
+
 ## What Go can't do
 
 - **Work that gets no `ctx` is matched to its request by its goroutine**, until the request ends. Work that goes on after the answer needs `ctx` or `vittas.Go`. This works up to Go 1.27, and not in an app that sets its own labels with `runtime/pprof`. Pass `ctx` on, and it always works.
 - **The server of gRPC is not measured.** Use `vittas.RunJob` in an interceptor.
-- **An app that already sets up OpenTelemetry keeps its setup.** The SDK then only adds its steps to it, and sends no logs and metrics. Remove middleware such as `otelgin` and `otelhttp` from such an app, or every request shows twice. What your own setup collects is not cleaned by the SDK, such as the query strings of `otelhttp`. To let the SDK do all of it, remove your setup.
 
 ## Next steps
 

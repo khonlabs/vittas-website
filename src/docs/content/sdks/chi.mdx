@@ -206,6 +206,9 @@ order, err := orders.Find(r.Context(), chi.URLParam(r, "id"))
 ## Good to know
 
 - What `chi.Walk` and `docgen` show are the functions of the SDK around yours.
+- A router of `chi.NewRouter()` only takes a router of its own type as one that shares its pages for unknown routes. When you mount one of the SDK on it, mount its `Mux`: `r.Mount("/api", api.Mux)`. A function that takes a `*chi.Mux`, such as `middleware.SupressNotFound`, gets `r.Mux` too.
+- Middleware that looks at the type of `next` finds a function of the SDK.
+- After `next`, `r.PathValue` can be empty in middleware, when one behind it gave the request a new context. `chi.URLParam` always works.
 - When you set the API key in code, give it to the router that you make first. Functions that a router gets before the SDK has started are not measured.
 
 ## Next steps
