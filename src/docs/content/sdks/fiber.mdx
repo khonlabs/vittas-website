@@ -116,7 +116,7 @@ func createOrder(c fiber.Ctx) error {
 	if err := c.Bind().Body(&order); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	id, err := saveOrder(c, order)
+	id, err := saveOrder(c.Context(), order)
 	if err != nil {
 		return err
 	}
@@ -177,13 +177,19 @@ An error that your handler returns is recorded by itself. The logger of Fiber wo
 
 ## Show your services
 
-A `fiber.Ctx` is a context, so you can give it to your services:
+Give your services the context of the request:
 
 ```go
-order, err := orders.Find(c, c.Params("id"))
+order, err := orders.Find(c.Context(), strings.Clone(c.Params("id")))
 ```
 
+A `fiber.Ctx` is a context too, but Fiber uses it for the next request as soon as this one ends. A library that still reads it then, such as go-redis while it opens a connection, gets the values of someone else. The same goes for text such as `c.Params("id")`, so clone what you keep.
+
 Add [`vittas.Trace`](/docs/sdks/go#show-your-services) to the functions that you want to see.
+
+## Work after the answer
+
+`vittas.Go(c, ...)` is safe, because it copies the values of `c` first. It can't do that for a context that you made from `c`, such as `context.WithTimeout(c, ...)`. Make that one from `c.Context()`. [More about background work](/docs/sdks/go#background-work).
 
 ## Outgoing requests
 
