@@ -12,7 +12,7 @@ The site is in English. Only the conversation with the project owner is in Thai.
   - `world.ts` places every bar, `film.ts` and `shaders.ts` draw them
   - `stage.ts` runs the film with the scroll and shows the texts at their moment
   - `river.ts` is the traffic in the section where people pick a request
-- `src/data` has the facts that sections show, and `src/site.ts` every address that the site links to
+- `src/data` has the facts that sections show, and `src/site.ts` every address that the site links to and what search engines and link previews are told
 
 ## The film
 
