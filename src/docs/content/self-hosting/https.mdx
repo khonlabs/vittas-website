@@ -1,0 +1,99 @@
+---
+title: "Use your own domain with HTTPS"
+description: "Put Vittas behind HTTPS with Caddy or your own reverse proxy: two domains, the settings to change, proxy rules, and how to close the plain ports."
+---
+
+Vittas needs two domain names: one for the web app, and one that your apps send their data to. This page uses `vittas.example.com` and `ingest.example.com`. Point both at your server before you start.
+
+On a hosting panel, follow [Dokploy and Coolify](/docs/self-hosting/dokploy-coolify) instead, because the panel already has a proxy.
+
+## With Caddy
+
+Use this when nothing else on the server listens on ports 80 and 443. [Caddy](https://caddyserver.com) gets the certificates and renews them.
+
+<Steps>
+  <Step title="Open ports 80 and 443">
+    Allow both in the firewall of your server or cloud provider.
+  </Step>
+  <Step title="Put your domains in .env">
+    ```sh .env
+    PUBLIC_URL=https://vittas.example.com
+    PUBLIC_INGEST_URL=https://ingest.example.com
+    ```
+
+    Write both without a slash at the end.
+  </Step>
+  <Step title="Add Caddy">
+    Save this next to `docker-compose.yml`. There is nothing to change in it.
+
+    ```yaml docker-compose.override.yml
+    services:
+      caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        ports: ["80:80", "443:443"]
+        environment:
+          PUBLIC_URL: ${PUBLIC_URL:?Set it in .env}
+          PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:?Set it in .env}
+        volumes: ["caddy:/data"]
+        configs: [{ source: caddy, target: /etc/caddy/Caddyfile }]
+      # Close the ports without HTTPS, so Caddy is the only way in
+      web:
+        ports: !reset []
+      ingest:
+        ports: !reset []
+
+    configs:
+      caddy:
+        content: |
+          {$$PUBLIC_URL} {
+            reverse_proxy web:3000
+          }
+          {$$PUBLIC_INGEST_URL} {
+            reverse_proxy ingest:4318
+          }
+
+    volumes:
+      caddy:
+    ```
+  </Step>
+  <Step title="Start it">
+    ```sh
+    docker compose up -d
+    ```
+
+    Open `https://vittas.example.com` and sign in. The plain ports 4319 and 4318 are closed now.
+  </Step>
+</Steps>
+
+## With the proxy you already have
+
+Nginx, Traefik or any other reverse proxy works when it does three things:
+
+- Sends one domain to `web` on container port 3000, and the other to `ingest` on container port 4318
+- Passes the original `Host` header through
+- Overwrites `X-Forwarded-For` with the address of the visitor. Vittas uses it to limit how often one address can try to sign in or sign up
+- Allows request bodies of 16 MB on the domain of `ingest`
+
+Then set both addresses in `.env` as above and run `docker compose up -d`.
+
+### Keep the plain ports off the network
+
+Docker opens ports past firewalls such as `ufw`. If your proxy runs on the same machine outside Docker, this file lets only that machine reach them:
+
+```yaml docker-compose.override.yml
+services:
+  web:
+    ports: !override ["127.0.0.1:4319:3000"]
+  ingest:
+    ports: !override ["127.0.0.1:4318:4318"]
+```
+
+Your proxy then sends the domains to `127.0.0.1:4319` and `127.0.0.1:4318`.
+
+## What changes after this
+
+- **Signing in works only over HTTPS.** With `https://` in `PUBLIC_URL`, the session cookie is never sent to the plain address. The sign-in page there says which address to open instead.
+- **`PUBLIC_URL` must be exactly the address in your browser.** Signing in fails when it differs.
+- **The Connect page shows the new address.** Change `OTEL_EXPORTER_OTLP_ENDPOINT` in your apps to the ingest domain.
+- **AI assistants on the web can connect.** They call `/mcp`, `/.well-known` and `/api` on the web domain, which works when the whole domain goes to `web`. Anyone who connected an assistant before has to connect it again.

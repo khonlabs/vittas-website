@@ -1,0 +1,49 @@
+---
+title: "Choose where messages go"
+description: "Add a Slack channel, a webhook or an email address to Vittas once, use it in every alert rule and usage limit, test it, and see which rules use it."
+---
+
+A destination is a place where messages go, such as a Slack channel or an inbox. An organization adds it once, and every [alert rule](/docs/alerts/rules) and [monthly limit](/docs/manage/usage#set-a-monthly-limit) can use it. When the address changes, you change it in one place.
+
+Owners and admins manage them at **Organization settings > Notifications**, in the project menu.
+
+## The kinds
+
+| Kind | Who gets the message | Needs |
+| --- | --- | --- |
+| Everyone in the organization | Each member by email, at the address of their account. It has the name of your organization and is always there | [Email](/docs/alerts/email) |
+| [Webhook](/docs/alerts/webhooks) | A channel in Slack, Discord or Google Chat, or a server of your own | Nothing |
+| Email | One address, such as a shared inbox | [Email](/docs/alerts/email) |
+
+"Everyone" follows your team. A new member gets the next message, and someone who left gets none. Each person can [turn these emails off](/docs/manage/account#turn-off-alert-emails) for themselves.
+
+## Add one
+
+<Steps>
+  <Step title="Press Add a destination">
+    You can also do this inside an alert rule or a usage limit, without losing what you filled in.
+  </Step>
+  <Step title="Choose how to send it">
+    For **Webhook**, enter a name that your team knows, such as `#backend`, and the address. For **Email**, enter the address.
+  </Step>
+  <Step title="Send a test">
+    The test looks like a real alert with example numbers. For everyone in the organization, only you get it.
+  </Step>
+  <Step title="Save">
+    It is now in the list of every rule.
+  </Step>
+</Steps>
+
+You can send 30 test messages an hour, and 10 to the same address.
+
+## Change or delete one
+
+The list says which rules and limits use each destination.
+
+- **Edit** changes the name or address for all of them.
+- **Delete** takes it out of every rule. The last destination of a rule can't be deleted, so choose another one for that rule first.
+- The one for everyone can't be deleted. Leave it out of your rules if you don't want it.
+
+## Who sees what
+
+Owners and admins see the addresses. Members only see the names, because whoever has the address of a webhook can post to that channel.

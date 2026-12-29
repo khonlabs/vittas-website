@@ -1,0 +1,157 @@
+---
+title: "Trace an Elysia app with Vittas"
+description: "Install the Vittas SDK for Elysia v1 and see hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services and queries by name."
+---
+
+The SDK for [Elysia](https://elysiajs.com) v1 sends every step of your app to Vittas: hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Elysia**, and copy the `.env` it shows into your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    <Tabs>
+
+    ```sh Bun
+    bun add http://localhost:4318/sdk/vittas-elysia-0.11.0.tgz
+    ```
+
+    ```sh Node.js
+    npm install http://localhost:4318/sdk/vittas-elysia-0.11.0.tgz
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Add it before your first route">
+    ```ts src/index.ts
+    import { vittas } from '@vittas/elysia'
+    import { Elysia } from 'elysia'
+
+    new Elysia()
+      .use(vittas()) // first line, before every route
+      .get('/', () => 'Hello')
+      .listen(3000)
+    ```
+
+    The SDK only sees the routes that follow it, so put it first.
+  </Step>
+  <Step title="Start your app and call it once">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself. On Node.js, start your app with `node --env-file=.env`.
+  </Step>
+</Steps>
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| `onRequest`, `onParse`, `derive`, `resolve`, `onBeforeHandle`, `onAfterHandle` and other hooks | A step for each function |
+| Macros | A step with the name of the macro |
+| Schemas, reading the body, cookies | The time that Elysia spends on them |
+| Handlers | A step with the method and path, or the name of the function |
+| Streams and generators | A step from the first part to the last |
+| WebSocket messages | A trace for each message |
+| Jobs of `@elysiajs/cron` | A trace for each run |
+| Queries and outgoing requests | A step under whatever called them |
+
+Steps that end within 1 ms, don't fail and call nothing are left out for the parts Elysia does itself, so traces stay readable.
+
+## Name your steps
+
+A step has the name of its function. This one shows as `checkStock`:
+
+```ts
+app.onBeforeHandle(function checkStock() {
+  // ...
+})
+```
+
+Without a name, it is called after its macro, what it adds to the context, or the `name` of its plugin.
+
+The name also decides whether a hook is a guard. Names such as `requireAdmin` or `checkSession` are guards. When the guess is wrong, say it yourself:
+
+```ts
+vittas({ layers: { tenant: 'guard' } })
+```
+
+See [how guards are recognized](/docs/reference/sdk#layers).
+
+## Show your services
+
+Elysia has no service classes that the SDK could find, so wrap yours once.
+
+```ts
+import { traceService } from '@vittas/elysia'
+
+// An object, with the name to show
+export const orders = traceService({ find, create }, 'orders')
+
+// A class, including its static methods
+traceService(OrderService)
+```
+
+Its methods then show as steps, such as `orders.create`. A method that ends within 1 ms, doesn't fail and calls nothing else is left out.
+
+## Background jobs and queues
+
+Jobs of `@elysiajs/cron` show up by themselves. Wrap the others with `traceJob`. With `traceQueue`, a job of BullMQ also continues the trace of the request that added it.
+
+```ts
+import { traceJob, traceQueue } from '@vittas/elysia'
+
+export const receipts = traceQueue(new Queue('receipts'))
+
+new Worker('receipts', traceJob('receipts', async (job) => {
+  // ...
+}))
+```
+
+A process without a web server calls `startVittas()` once first. See [services and background jobs](/docs/sdks/services-and-jobs).
+
+## GraphQL
+
+Every GraphQL request has the same URL. Wrap your schema, and each operation becomes a route of its own, such as `QUERY Feed`:
+
+```ts
+import { traceGraphQL } from '@vittas/elysia'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
+
+## Good to know
+
+- **An answer that breaks its own response schema is an error of your app**, although Elysia answers 422 as if the caller made it.
+- **Bun no longer answers constant routes by itself** while the SDK is on, as with any other hook in your app. They lose the `ETag` header that Bun adds, and `304` answers with it.
+- **On Bun, the time of a `ReadableStream` that your app made itself ends when the handler returns**, because Bun doesn't say when it has sent it.
+- **The size of a stream or file is unknown on Bun**, unless your app sets `content-length`. The [data transfer](/docs/observe/requests#data-transfer) chart says for how many requests it knows the size.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `console` and pino work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk">
+    Every option, variable and function.
+  </Card>
+</Cards>

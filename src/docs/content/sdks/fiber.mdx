@@ -1,0 +1,112 @@
+---
+title: "Trace a Fiber app with Vittas"
+description: "Install the Vittas SDK for Fiber 3.6 or later, make your app with vittasfiber.New(), and see middleware, guards, binding, handlers and queries."
+---
+
+The SDK for [Fiber](https://gofiber.io) 3.6 or later sends every step of your app to Vittas: middleware, guards, binding, handlers, services, database queries and outgoing requests. It also sends logs and metrics. It needs Go 1.26 or later.
+
+<Note>
+  Fiber 2 is not supported.
+</Note>
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Fiber**, and copy the `.env` it shows into the folder where your app runs.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver. The first two lines tell Go where the packages are.
+
+    ```sh
+    go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
+    go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
+    go get github.com/khonlabs/vittas-poc/sdks/go/vittasfiber@v0.11.0
+    ```
+
+    For a Dockerfile, see [the Go SDK](/docs/sdks/go#install).
+  </Step>
+  <Step title="Make your app with the SDK">
+    ```go main.go
+    package main
+
+    import (
+    	"github.com/gofiber/fiber/v3"
+    	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+    	"github.com/khonlabs/vittas-poc/sdks/go/vittasfiber"
+    )
+
+    func main() {
+    	defer vittas.Flush()
+
+    	app := vittasfiber.New(fiber.Config{}) // instead of fiber.New()
+
+    	app.Get("/", func(c fiber.Ctx) error { return c.SendString("Hello") })
+    	app.Listen(":3000")
+    }
+    ```
+
+    It gives a normal `*fiber.App`. `vittasfiber.NewWithCustomCtx` takes the place of `fiber.NewWithCustomCtx`.
+  </Step>
+  <Step title="Start your app and call it once">
+    The request shows up in Vittas about a second later.
+  </Step>
+</Steps>
+
+Apps that you mount on it are measured too. The other way around, an app of `vittasfiber.New` is not measured when you mount it on one that `fiber.New` made.
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware | Two steps, before `c.Next()` and after it. The second one only shows when it took time, failed or called something |
+| A middleware that checks access | A guard, by its name |
+| Binding a body of JSON, XML, MessagePack or CBOR | A step when it takes 1 ms or longer or rejects the request, with the fields that were wrong |
+| Handlers | A step with the name of the function |
+| `c.JSON()` and `c.Render()` | A step when it takes 1 ms or longer |
+| Functions with `vittas.Trace` | A step under the handler that called them |
+
+An error that your handler returns is recorded by itself. The logger of Fiber works without setup. See [logs](/docs/sdks/logs).
+
+## Show your services
+
+A `fiber.Ctx` is a context, so you can give it to your services:
+
+```go
+order, err := orders.Find(c, c.Params("id"))
+```
+
+Add [`vittas.Trace`](/docs/sdks/go#show-your-services) to the functions that you want to see.
+
+## Outgoing requests
+
+The default client of Fiber is measured by itself. Any other client that is built on fasthttp needs one line:
+
+```go
+payments := client.New()
+vittasfiber.TraceClient(payments.FasthttpClient())
+```
+
+## Good to know
+
+- With `SkipUnmatchedRoutes`, Fiber answers unknown routes before any function runs, so they are not seen.
+- Binding of a query, form or address counts for the handler.
+- The time of a streamed answer ends when the handler returns.
+
+## Next steps
+
+<Cards>
+  <Card title="The Go SDK" href="/docs/sdks/go">
+    Services, databases, background work and outgoing requests.
+  </Card>
+
+  <Card title="Every function" href="/docs/reference/sdk-go">
+    All options, functions and packages.
+  </Card>
+</Cards>

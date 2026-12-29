@@ -1,0 +1,55 @@
+---
+title: "Choose which traces to keep"
+description: "Store less without losing what matters: keep every failed and slow trace, a share of the rest, and see what a setting would have done to the last 24 hours."
+---
+
+The steps of traces take most of the space on your disk, and most requests are fine and look the same. Sampling keeps every trace that is worth reading, and only a share of the others. Vittas decides after a request has ended, when it is known whether it failed or was slow.
+
+**Your numbers never change.** Requests, failure rates and response times always count every request, whatever you keep.
+
+## The three rules
+
+They are on **Settings > Connect** of each project, under **Choose which traces to keep**. Vittas checks them in this order and keeps a trace when one of them fits.
+
+| Rule | At the start |
+| --- | --- |
+| Keep every failed trace | On |
+| Keep every trace slower than a limit | 500 ms |
+| Keep a random sample of the rest | 100% |
+
+A new project keeps everything. A trace counts as failed or slow when any service in it was.
+
+## See what a setting does
+
+Try it with your own numbers. All requests are counted in every case.
+
+<SamplingSimulator />
+
+The settings page has a preview too. It shows what your values would have done to the real requests of the last 24 hours, before you save. A change works within 30 seconds, for new traces.
+
+## What to pick
+
+| Traffic | Random sample |
+| --- | --- |
+| Up to a few requests per second | 100%. Keep it as it is |
+| Tens of requests per second | 10 to 25% |
+| Hundreds of requests per second | 1 to 5% |
+
+Look at [Usage](/docs/manage/usage) after a few days, and lower the share if spans take more space than you like.
+
+## What you lose
+
+For a normal request that isn't kept, you still see its time, status, version and errors, but can't open its steps. Two more things depend on kept traces:
+
+- **Repeated queries on fast routes** need at least 3 kept traces within 24 hours to be found.
+- **The step that got slower** can only be named when a trace from before the deploy is there. Otherwise the issue names the layer.
+
+Vittas finds the same slower and failing routes at 100% and at 5%.
+
+## What is never sampled
+
+Logs, metrics and errors are always kept. If logs take the most space, write fewer of them, such as with a higher level in production.
+
+<Warning>
+  Leave sampling in your app or OpenTelemetry Collector off. Requests that are dropped before they reach Vittas can't be counted.
+</Warning>

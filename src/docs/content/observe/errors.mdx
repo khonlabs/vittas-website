@@ -1,0 +1,99 @@
+---
+title: "Find out why an error keeps coming back"
+description: "Read an error page in Vittas: who it hurt, where it happens, the logs right before it, its stack trace, and why different messages are one error."
+---
+
+Vittas puts errors with the same cause together, so you fix each one once and see if it comes back. Errors are part of the **Issues** page. Open one to see everything that is known about it.
+
+## What counts as an error
+
+- An error that your code threw and that made a request fail
+- An error that your app handled, or that happened after it had answered. It is listed, and the page says that it failed no request
+- An error in a background job, or outside of any request, such as in a timer
+- An error that your app caught and logged
+- An error that nothing caught, which ends the process
+
+An error behind a 4xx answer doesn't count. A `404` for an order that doesn't exist tells the caller what is wrong with the request, and nothing is broken. The step still shows as failed in the trace.
+
+## Read an error page
+
+<Screenshot
+  name="error"
+  height={1100}
+  alt="The page of a TypeError with a chart of the last 24 hours, the deploy that came right before it, and two changed files marked as being in the stack trace. The facts at the right end with a link to the same error on staging"
+  caption="An error that began right after a deploy"
+/>
+
+<Steps>
+  <Step title="Since when?">
+    The first line says when the error first happened and after which deploy, or that it was resolved before and came back.
+  </Step>
+  <Step title="Did it take the app down?">
+    **Nothing in the app caught it** means that the process normally ends. That stops the work of everyone, not only of one request, so look at these first.
+  </Step>
+  <Step title="How many did it hurt?">
+    The facts next to the chart say how often it happened in the last 24 hours, and how many requests failed because of it. They also have the routes and versions with this error, and their shares. Only on the newest version? Then look at what that deploy changed. Only on one route? Then look at its input.
+  </Step>
+  <Step title="Likely cause">
+    The deploy that went out right before it started. When your CI [reports deploys](/docs/sdks/versions#report-a-deploy-from-your-ci), you also see the commit and the changed files, and a changed file that is in the stack trace stands out.
+  </Step>
+  <Step title="Where it broke">
+    The stack trace, with the lines of your own code set apart from those of libraries.
+  </Step>
+  <Step title="What led to it">
+    The last 20 logs of the latest request with this error. For an error outside of a request, what the service wrote in the minute before.
+  </Step>
+  <Step title="Recent requests with this error">
+    Open one to see every step before it failed.
+  </Step>
+</Steps>
+
+**Latest one ran on** names the process: the version of Bun, Node.js, Go, Python, Java or PHP, the machine, and how long after the start it happened. An error right after the start often comes from the setup. One after days often comes from something that ran full.
+
+### Is it in another environment too?
+
+**Same error also on** lists the other [environments](/docs/manage/environments) with this error, and when it was last seen there. Use it before a release, to see whether an error on staging is new or already in production. Each environment has its own page and status, so resolving the error in one leaves it open in the other.
+
+## Why different messages are one error
+
+Within one service and environment, Vittas compares the type of an error, its message without the parts that change, and the function of your app that threw it. These two are the same error:
+
+```text
+OrderNotFound: Order 1042 not found
+OrderNotFound: Order 2377 not found
+```
+
+In the [Advanced view](/docs/manage/account#normal-and-advanced), the end of the page highlights what was left out, so you can check it yourself.
+
+| Part | Rule |
+| --- | --- |
+| Type | As your app sent it |
+| Message | IDs, emails, IP addresses, quoted text and other values of one occurrence are left out |
+| Place | The function of your app at the top of the stack, without line numbers. In a shared folder such as `lib` or `utils`, its caller counts too |
+| Route | Only when no function is known |
+
+When no connection can be made, only the type and message count. One database outage breaks every place that needs it, and you want to see one error, not fifty.
+
+## Better stack traces
+
+Minified or bundled code has lost its function names, so errors can't be told apart well. Run your app with source maps:
+
+```sh
+node --enable-source-maps dist/main.js
+```
+
+Bun does this by itself for TypeScript. Go, Python, Java and PHP need nothing.
+
+<Note>
+  Vittas reads the stack traces of JavaScript, TypeScript, Go, Python, Java and PHP. For other languages it groups by type, message and route.
+</Note>
+
+In Go, an error doesn't know where it was made. Its stack trace starts at [the function that returned it](/docs/sdks/go#say-why-something-failed).
+
+## Resolve or ignore it
+
+Press **Resolve** when you have fixed it. If it happens again after that moment, it opens again, and Vittas looks for the deploy that brought it back. See [issues](/docs/observe/issues#decide-what-happens-to-it).
+
+To send the error to someone who can fix it, press **Share**. You can copy it as Markdown for an issue tracker, or [create a public link](/docs/observe/sharing).
+
+To hear about new errors right away, add an [alert rule](/docs/alerts/rules) from the **New error** template.

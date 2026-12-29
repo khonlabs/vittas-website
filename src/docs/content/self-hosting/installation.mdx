@@ -1,0 +1,116 @@
+---
+title: "Install Vittas on your own server"
+description: "Install Vittas with one Docker Compose file on Linux, macOS or Windows. See the requirements, ports, services and volumes, and how to secure it."
+---
+
+Vittas is one Docker Compose file. There is nothing to clone or build, and it starts without any settings. This page installs it on a computer or a server, and explains what runs afterwards.
+
+## Requirements
+
+| What | You need |
+| --- | --- |
+| Docker | Version 25 or later, with Compose 2.24.4 or later |
+| System | Linux, macOS or Windows, on Intel or ARM |
+| Processor | One that supports x86-64-v3 or ARMv8.2. Most computers since 2015 do, but a Raspberry Pi 4 does not |
+| Disk | About 1.6 GB for the images, plus your data |
+| Memory | A machine with at least 2 GB. Vittas uses about 300 MB while it is idle, and up to 1.3 GB while apps send a lot |
+| Network | The server must reach `ghcr.io` and `docker.io` to download the images |
+
+Two ports must be free. You can [change both](/docs/self-hosting/configuration).
+
+| Port | What it is for |
+| --- | --- |
+| `4319` | The web app, which you open in a browser |
+| `4318` | The receiver, which your apps send data to. It is the standard port for OpenTelemetry over HTTP |
+
+## Install
+
+<Steps>
+  <Step title="Download the file and start it">
+    <Tabs>
+
+    ```sh Linux and macOS
+    mkdir vittas
+    cd vittas
+    curl -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
+    docker compose up -d
+    ```
+
+    ```powershell Windows PowerShell
+    mkdir vittas
+    cd vittas
+    curl.exe -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
+    docker compose up -d
+    ```
+
+    </Tabs>
+
+    To install a certain version, download the file from its [release](https://github.com/khonlabs/vittas-poc/releases) instead. Each file names the exact version of the image it needs.
+  </Step>
+  <Step title="Check that everything runs">
+    ```sh
+    docker compose ps -a
+    ```
+
+    Every service must be up, except `migrate`. It prepares the databases and then ends with `Exited (0)`.
+  </Step>
+  <Step title="Create the first account">
+    Open `http://localhost:4319`. On a server, use its address instead of `localhost`. Fill in your name, email and a password of at least 10 characters.
+
+    <Warning>
+      Do this right after the start. The first account also manages the settings of the whole installation.
+    </Warning>
+
+    To bring an old installation with you, press **Import an export** here instead. See [export and import](/docs/self-hosting/export-and-import).
+  </Step>
+  <Step title="Name an organization, then connect an app">
+    The page guides you from here. The [quickstart](/docs/quickstart) has the same steps in more detail.
+  </Step>
+</Steps>
+
+## What runs on your machine
+
+| Service | What it does |
+| --- | --- |
+| `web` | The web app, its API, and the address for [AI assistants](/docs/ai/assistants) |
+| `ingest` | Receives traces, logs and metrics, and serves the SDK files |
+| `worker` | Finds issues, checks alert rules and uptime, sends messages, asks AI and deletes old data |
+| `migrate` | Prepares or upgrades the databases, then exits |
+| `postgres` | Accounts, projects, issues and settings |
+| `clickhouse` | Traces, requests, errors, logs and metrics |
+
+Your data lives in three Docker volumes: `data` for the secret that Vittas creates on the first start, `postgres` and `clickhouse`. Updates never touch them.
+
+## Secure it
+
+An installation on your own computer needs nothing more. On a server that others can reach, do these before you connect a real app.
+
+1. **[Set up HTTPS](/docs/self-hosting/https).** Without it, passwords and API keys cross the network in plain text.
+2. **Close the plain ports.** Docker opens ports past firewalls such as `ufw`, so a firewall rule is not enough. The HTTPS page shows how to close them.
+3. **[Decide who can sign up](/docs/self-hosting/accounts).** By default, anyone who can open the web app can create an account. They never see your organizations.
+4. [**Set up email**](/docs/alerts/email), so people confirm their address and can reset a forgotten password by themselves.
+5. [**Make a backup**](/docs/self-hosting/update-and-backup#back-up) of the database and its secret.
+
+## Next steps
+
+<Cards>
+  <Card title="Change a setting" href="/docs/self-hosting/configuration">
+    Ports, public addresses, sign-up and time zone.
+  </Card>
+
+  <Card title="Use your own domain" href="/docs/self-hosting/https">
+    HTTPS with Caddy, or the proxy you already have.
+  </Card>
+
+  <Card title="Choose how long data is kept" href="/docs/self-hosting/storage">
+    30 days and half of the disk, until you change it.
+  </Card>
+
+  <Card title="Dokploy and Coolify" href="/docs/self-hosting/dokploy-coolify">
+    Install it from a hosting panel instead.
+  </Card>
+
+  <Card title="Something is wrong" href="/docs/self-hosting/troubleshooting">
+    What to check when a service doesn't start.
+  </Card>
+</Cards>

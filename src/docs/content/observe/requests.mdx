@@ -1,0 +1,106 @@
+---
+title: "Explore requests, routes and response times"
+description: "Use the Requests page to see how many requests you get, how many fail and how long they take, find slow routes, and compare versions or environments."
+---
+
+The **Requests** page shows every request that your backend received. Use it when you have a question that no issue answers, such as which route is the slowest or what happened at 14:05.
+
+<Screenshot
+  name="requests"
+  height={1000}
+  alt="The Requests page with a search box, a filter for the status, four numbers, and a chart of requests with a mark for a deploy"
+  caption="Requests of the last 6 hours, with a mark where a deploy went out"
+/>
+
+## Choose what the chart shows
+
+The four numbers above the chart are buttons. Click one to see it over time. The filters stay the same, and the routes with the most of it come first in the list below.
+
+| Measure | What it tells you |
+| --- | --- |
+| Requests | How many came in, and with which status they were answered |
+| Failure rate | The share of requests that failed |
+| Response time | The typical time, the time of the slowest 5%, and where the time went |
+| Data transfer | How big the bodies were that your backend received and sent |
+
+Click a point in time on a chart to list only the requests of that moment.
+
+### Read response times
+
+An average hides the slow requests, so Vittas shows two other numbers. Half of all requests are faster than the **typical** time. 5% are slower than the second number. When only the second one grows, some requests have a problem and most don't.
+
+The [Advanced view](/docs/manage/account#normal-and-advanced) calls them p50 and p95, and adds p99. It also draws every request as a dot. Click a dot to open its trace, or drag over an area to list the requests in it. With a lot of traffic, the dots are a sample, so the list says about how many requests the area has.
+
+### Data transfer
+
+Only bodies count, not headers. The Vittas SDK reports sizes from version 0.6.0. Some answers have no known size, such as streams on Bun, so the chart says for how many requests the size is known.
+
+## Look at the lists below
+
+<Tabs>
+  <Tab title="Routes">
+    Every route with its number of requests, failure rate and response time. Choose response time above to find the slowest and to see where each spends most of its time. Open a route for its own page.
+
+    Routes are named as in your code, such as `GET /orders/:id`, and not by the values in the URL.
+  </Tab>
+  <Tab title="Requests">
+    Single requests, newest first. Search for a path or paste a trace ID, then click one to see [its trace](/docs/observe/traces) in a panel at the side. **No answer** means that the caller left before your backend had answered.
+  </Tab>
+  <Tab title="Between services">
+    Routes that only your own services call. The numbers above count each request once, where it entered your system. This list is missing when there are none.
+  </Tab>
+  <Tab title="Health checks">
+    Requests from uptime checks and load balancers. They are kept, but [not counted](/docs/manage/health-checks) with the others.
+  </Tab>
+</Tabs>
+
+### Go through many of them
+
+A request opens in a panel at the right, so the list stays where it is. The list also stands still while the panel is open, even when new requests come in.
+
+- Click the next row to see that request instead.
+- Press **Open full page** for the whole page, or hold Ctrl or Cmd while you click a row to open it in a new tab.
+- The back button of your browser closes the panel.
+
+Issues, deploys, logs and the requests of an error open the same way.
+
+## The page of a route
+
+Open a route to see how it did over time and why it takes as long as it does:
+
+- **Where the time goes** splits the average request into the framework, your code, the database and other services. The Advanced view shows all [nine layers](/docs/concepts#layers).
+- **Slowest** lists the requests that took the longest. Look for what they have in common.
+- **Latest failures** lists the requests that failed.
+
+## Filter
+
+Filters work on the numbers, the chart and the lists together:
+
+| Filter by | How to set it |
+| --- | --- |
+| Path or trace ID | Type it in the search field |
+| Status | Choose **OK**, **4xx** or **Failed** |
+| Environment, service and time | Pick them next to the menu. The [environment](/docs/manage/environments) is there when your project has several |
+| Route, version, method, status code or framework | [Compare by](#compare-groups) it, then click a row |
+
+A filter that you picked from a row shows as a button next to the search field. Click it to remove the filter. To send the exact view to a teammate, press [Copy a link to this view](/docs/manage/account#show-a-teammate-what-you-see).
+
+## Compare groups
+
+In the Advanced view, **Compare by** splits the chart into one line for each group, and the list below into one row. You can compare by route, service, version, status, method or framework, and by [environment](/docs/manage/environments) when your project has several.
+
+| Question | How to find out |
+| --- | --- |
+| Did the new version make checkout slower? | Keep the route `POST /checkout`, choose **Response time**, and compare by version |
+| Is only staging failing? | Choose **Failure rate**, and compare by environment. The page switches to all environments by itself |
+| What do we answer most? | Choose **Requests**, and compare by status |
+
+The chart draws the five highest groups, because more colors can't be told apart. The list has up to 100, with every number for each. Click a row to keep only that group, then compare it by something else.
+
+## Is the process itself slow?
+
+When every route gets slower at once, a single request can't tell you why. Choose **Response time** and look at **Processor and memory** at the end of the page. For database connections and more, see [metrics](/docs/observe/metrics), or click the service on the [service map](/docs/observe/overview#the-service-map).
+
+<Note>
+  These numbers count every request, whatever your [sampling](/docs/manage/sampling) keeps. Sampling only decides whether you can open the steps of a normal request.
+</Note>

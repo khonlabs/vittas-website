@@ -1,0 +1,185 @@
+---
+title: "Trace a Laravel app with Vittas"
+description: "Add the Vittas package to Laravel 12 or 13 and see middleware, form requests, controllers, queries, views, jobs and commands without changing your code."
+---
+
+The package for [Laravel](https://laravel.com) 12 and 13 sends every step of your app to Vittas: middleware, form requests, controllers, database queries, views, jobs, commands and outgoing requests. It also sends logs and metrics. You add a package, and your code stays as it is.
+
+It needs PHP 8.2 or later, and works with PHP-FPM, Octane and `php artisan serve`.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Laravel**, and copy what it shows into the `.env` of your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the package">
+    Your own Vittas is the repository. Use the address of your receiver.
+
+    ```sh
+    composer config repositories.vittas composer http://localhost:4318/sdk/composer
+    composer config secure-http false # only for an address without HTTPS
+    composer require vittas/laravel
+    ```
+
+    Laravel finds the package by itself. While you build an image, `localhost` is the build container, so use an address that it can reach.
+  </Step>
+  <Step title="Tell Laravel about the change">
+    Laravel keeps your settings and your code in memory in some places:
+
+    ```sh
+    php artisan config:cache   # when you cache your settings
+    php artisan queue:restart  # when you run queue workers
+    php artisan octane:reload  # with Octane
+    ```
+  </Step>
+  <Step title="Call your app once">
+    The request shows up in Vittas about a second later. When something is missing, the package says so once in the log of PHP, and your app runs as usual.
+  </Step>
+</Steps>
+
+The package stays off while your tests run.
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Starting the app | `boot the app`, from the moment that PHP got the request |
+| Middleware | Two steps, before the rest and after it. The second one only shows when it took time, failed or called something |
+| A middleware that checks access | A guard, by its name |
+| Form requests | A step with the name of the class |
+| Controllers and closures | A step with the name of the class and the method |
+| Eloquent, the query builder and `DB` | A step with the SQL, without its values. Opening the connection is a step of its own |
+| Redis | A step with the name of the command |
+| Views | A step such as `render orders.show`, with the queries that ran in it |
+| Making the answer | `make the response`, when it takes 1 ms or longer |
+| `Http`, also with `Http::pool()` | A step for every request. The other service continues the trace |
+| Emails | A step such as `send OrderShipped`, without who gets it or what it says |
+| `dispatch()->afterResponse()` and `defer()` | Steps in the request that started them, which doesn't get longer |
+
+When a form request or `$request->validate()` rejects a request, the step says which fields were wrong and which rules they broke, such as `items.*.amount: min`. What the caller sent never leaves your app.
+
+### More than HTTP
+
+| What | What you see |
+| --- | --- |
+| Jobs, queued listeners, mails and notifications | A trace for every attempt. It continues the trace of the request that sent it |
+| `php artisan schedule:run` and `schedule:work` | A trace for every run |
+| Your own Artisan commands | A trace for every run |
+| [Livewire](https://livewire.laravel.com) | Every click is its own route, such as `livewire:cart.checkout`, with a step for each component |
+| GraphQL with [Lighthouse](https://lighthouse-php.com) | Every operation is its own route, such as `QUERY Feed` |
+
+The time and errors of a job count for the job alone, not for the request that sent it.
+
+## Show your services
+
+PHP can't put anything around the methods of your own classes, except with an extension. Install the one of [OpenTelemetry](https://opentelemetry.io/docs/zero-code/php/), and every public method of a class that Laravel makes for you, such as `OrderService`, is a step.
+
+<Tabs>
+
+```sh PECL
+# Then add this line to your php.ini: extension=opentelemetry
+pecl install opentelemetry
+```
+
+```dockerfile Dockerfile
+COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions opentelemetry
+```
+
+</Tabs>
+
+Restart PHP afterwards. You need only the extension, not the packages of OpenTelemetry for Composer. Without it, name the work yourself where it matters:
+
+```php app/Services/OrderService.php
+use Vittas\Laravel\Vittas;
+
+$total = Vittas::trace('add up the order', fn () => $this->add($order));
+```
+
+## Settings
+
+The variables are enough. To change something in code, copy the settings into your app, which makes `config/vittas.php`:
+
+```sh
+php artisan vendor:publish --tag=vittas-config
+```
+
+A name such as `RequireUser` or `EnsureTokenIsValid` says that a middleware is a guard. When the guess is wrong, say it yourself:
+
+```php config/vittas.php
+'layers' => ['TenantFilter' => 'guard'],
+```
+
+The [reference](/docs/reference/sdk-php#settings) lists every setting.
+
+## What the package can't find by itself
+
+```php
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use Vittas\Laravel\Vittas;
+
+// A client that doesn't come from the Http facade
+$stack = HandlerStack::create();
+$stack->push(Vittas::guzzle());
+$client = new Client(['handler' => $stack]);
+
+// Messages that don't come from a queue of Laravel
+Vittas::job('receipts', fn () => $this->send($message), $message->headers);
+```
+
+When your code catches an exception and answers by itself, say what went wrong:
+
+```php
+catch (PaymentFailed $e) {
+    Vittas::recordError($e);
+
+    return response('Try again later', 502);
+}
+```
+
+What you give to `report()` counts as an error already. Call `Vittas::recordError()` as well when the exception has a `report()` method of its own, or when your app ends its reporting with `stop()`, because Laravel then tells nobody else.
+
+<Note>
+  A command that listens for something and never ends is one trace, which stops growing after 4,096 steps. Put each message that it handles into `Vittas::job()`, and also what a process does that your command starts with `pcntl_fork()`.
+</Note>
+
+## What it costs
+
+A request has its answer before anything is sent. Until then, the package took 0.4 ms for a short request, and 2 ms for one with a guard, Redis and three queries that takes 22 ms without it. Sending keeps the process of PHP busy for about 1 ms more, and for 2 seconds at most when Vittas doesn't answer. Then only one request in a while tries again.
+
+## What it doesn't measure
+
+- **An app with its own OpenTelemetry.** The package doesn't join it, so both would send the same request. [Send to Vittas with yours](/docs/sdks/opentelemetry), or remove it and use this package, which shows more.
+- **Methods of your own classes** without [the extension](#show-your-services), which includes the resolvers of Lighthouse.
+- **Handlers of exceptions** in `bootstrap/app.php`. The exception itself is there.
+- **Ticks and concurrent tasks of Octane, and messages of Laravel Reverb.**
+- **MongoDB**, and queries over a connection of PDO that your code opened itself.
+- **The type of a database error that your code catches.** The step only says that the query failed.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    Every channel of Laravel works without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    PHP-FPM, memory and your own numbers.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Every function" href="/docs/reference/sdk-php">
+    All settings and the class `Vittas`.
+  </Card>
+</Cards>

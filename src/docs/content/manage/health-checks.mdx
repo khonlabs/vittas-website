@@ -1,0 +1,54 @@
+---
+title: "Keep health checks out of your numbers"
+description: "Requests from uptime monitors and load balancers don't count in your failure rate. See which paths Vittas knows, and add the ones your app uses."
+---
+
+Load balancers and uptime monitors call your app every few seconds, only to ask if it is up. If those requests counted, a quiet app would look fast and healthy while its users see errors. Vittas recognizes them by their path, keeps them, and leaves them out of every number.
+
+## Paths that Vittas knows
+
+These count as health checks from the start, for every project:
+
+```text
+*/health
+*/healthz
+*/healthcheck
+*/health-check
+*/health/live
+*/health/liveness
+*/health/ready
+*/health/readiness
+*/livez
+*/readyz
+*/ping
+/live
+/ready
+/alive
+/up
+```
+
+A `*` stands for any text, so `*/health` also covers `/api/v1/health`.
+
+## Change the list
+
+1. Open **Settings > General** of the project and look for **Health checks**.
+2. Write one path per line, up to 50. Each starts with `/` or `*`.
+3. Look at the note below the field. It says which routes of the last 24 hours match.
+4. Save.
+
+Every page follows the new list right away, also for past requests. **Use the usual paths** brings back the list above. An empty list means that every request counts.
+
+<Warning>
+  Don't add a route that people wait for, such as `/status` when your app shows it on a page. It would disappear from your failure rate and from alert rules.
+</Warning>
+
+## Let Vittas do the asking
+
+Vittas can also [call an address of your app](/docs/observe/uptime) every minute and tell you when it doesn't answer. Use a path from the list above for it, so its calls don't count either.
+
+## Where they still show up
+
+- **Requests** has a tab for health checks, with the same numbers as for other routes.
+- **Overview** says how many there were.
+- **An issue** is raised when a health check starts to fail after a deploy. Its speed and its queries are never an issue.
+- **An alert rule** for the route of a health check works like any other. A rule for all routes leaves it out.

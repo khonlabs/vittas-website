@@ -1,0 +1,105 @@
+---
+title: "Work through the issues Vittas finds"
+description: "Learn what each kind of issue means, how to read its evidence and suspected deploy, what to try first, and how resolving or ignoring an issue works."
+---
+
+An issue is something wrong that Vittas found by itself, with the numbers that prove it. You set up no thresholds. Vittas checks every minute, and groups what it finds by the deploy that probably caused it.
+
+## The five kinds
+
+### Error
+
+Your code threw an error, or a request failed with one. The same error in different requests is one issue. See [Errors](/docs/observe/errors).
+
+### More failures
+
+A route fails more often than before a deploy. **Try first:** open the most frequent error in the evidence, and compare its stack trace with the files that the deploy changed.
+
+### Slower
+
+A route takes longer than before a deploy. The evidence names the layer that grew the most, and the step or query behind it. **Try first:** open the example trace at that step.
+
+### Repeated query
+
+One step runs the same query again and again, such as a loop that fetches one row at a time. This is also called an N+1 query. **Try first:** fetch all rows with one query.
+
+<Tabs>
+
+```ts Before
+for (const item of order.items) {
+  item.product = await db.query('SELECT * FROM products WHERE id = $1', [item.productId])
+}
+```
+
+```ts After
+const ids = order.items.map((item) => item.productId)
+const products = await db.query('SELECT * FROM products WHERE id = ANY($1)', [ids])
+```
+
+</Tabs>
+
+### Waiting on another service
+
+Many requests spend most of their time waiting for a service that you call. **Try first:** set a shorter timeout, cache the answer, or move the call to a background job if users don't need the result.
+
+## Read an issue
+
+The list puts issues under the deploy that probably started them. An issue under **Not started by a deploy** began at another moment, or Vittas can't tell. Search by title, message or service, or show only one kind.
+
+The list is about one [environment](/docs/manage/environments) at a time. The same problem on staging and on production is two issues, because each place is deployed and fixed on its own.
+
+<Screenshot
+  name="issue"
+  height={1100}
+  alt="An issue that says GET /orders runs the same query about 23 times per request, with the deploy that caused it, its changed files, and the query as evidence"
+  caption="A repeated query, with its likely cause and the evidence"
+/>
+
+<Steps>
+  <Step title="Check the likely cause">
+    The deploy that went out right before it started. When your CI [reports deploys](/docs/sdks/versions#report-a-deploy-from-your-ci), you also see the commit, the author and the changed files.
+  </Step>
+  <Step title="Read the evidence in order">
+    Each piece is a measured number, such as the response time before and after, or the query and how often it ran. It is stored with the issue, so you can still read it after the traces expire.
+  </Step>
+  <Step title="Open an example trace">
+    The evidence links to a request that shows the problem, at the step that matters.
+  </Step>
+  <Step title="Ask AI for an explanation">
+    If your organization has [connected a provider](/docs/ai/explanations), it suggests the likely cause, and every claim links to the evidence.
+  </Step>
+  <Step title="Follow the advice">
+    **Where to start** says what usually fixes this kind of problem. For a repeated query, it shows how one query could fetch everything.
+  </Step>
+</Steps>
+
+## Decide what happens to it
+
+| Button | What it does |
+| --- | --- |
+| **Resolve** | You fixed it. If it happens again after this moment, the issue opens again |
+| **Ignore** | You know about it and don't want to see it. It stays ignored, even when it happens again |
+| **Reopen** | Puts it back in the list of open issues |
+
+The status counts for the environment of the issue. When you resolve a problem on staging, the one on production stays open.
+
+Owners and admins can change the status. Members can read everything.
+
+Is someone else going to fix it? Press **Share** to send the page as a link, as Markdown for an issue tracker, or in public. See [Sharing](/docs/observe/sharing).
+
+## How Vittas decides
+
+Step through how it compares a route before and after a deploy:
+
+<HowItDecides />
+
+In short, it compares the 2 hours before with the 2 hours after, by the version each request really ran on. It only speaks up when chance is a very unlikely explanation and the change is big enough to matter, and then checks that the change came at the moment of the deploy.
+
+The exact rules and how well they work are in [detection rules](/docs/reference/detection).
+
+## Why you see no issue
+
+- **There were too few requests.** A comparison needs about 20 requests on each side, in the same environment.
+- **You look at another environment.** Choose the right one at the top, or **All environments**.
+- **The app sends no version.** Then Vittas knows no deploy to compare. See [versions](/docs/sdks/versions).
+- **The route got slower without a deploy**, such as a table that grows for months. Use an [alert rule](/docs/alerts/rules) for that.

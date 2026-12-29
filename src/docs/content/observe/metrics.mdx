@@ -1,0 +1,113 @@
+---
+title: "Watch memory, connections and your own numbers"
+description: "See what your processes measure about themselves and the numbers your app counts, split them by process, environment or attribute, and spot what runs out."
+---
+
+Metrics tell you what no single request can, such as a process that runs out of memory. The **Metrics** page has a card for every number that your apps report, with its trend. It is in the menu in the [Advanced view](/docs/manage/account#normal-and-advanced).
+
+In the Normal view, processor use and memory are below the response times on [Requests](/docs/observe/requests#is-the-process-itself-slow), and more when you click a service on the [service map](/docs/observe/overview#the-service-map).
+
+<Screenshot
+  name="metrics"
+  height={900}
+  alt="The Metrics page with a card for each metric of orders-api. The first two are orders created and the duration of payments, followed by memory, garbage collection, processor use and event loop delay. Each has a number and a chart"
+  caption="Metrics of the sample shop"
+/>
+
+## Find a metric
+
+The cards are grouped by service. What your code counts comes first, because someone chose to count it, and then what the process measures about itself. Click a card to [open the metric](#open-a-metric).
+
+To see fewer of them, choose a service at the top, or type in **Filter by name or service**. Several words work in any order, so `memory orders` finds the memory of `orders-api`.
+
+With **All environments** selected, each [environment](/docs/manage/environments) of a service has cards of its own.
+
+The page shows up to 500 metrics and says how many more there are. If you get that many, your code probably puts an ID in the name of a metric. Send it as an attribute instead.
+
+## What the numbers mean
+
+Each card shows one number for the period:
+
+| Kind | The number | Example |
+| --- | --- | --- |
+| Gauge | The average | Processor use |
+| Amount | The average, with its parts added up | Open connections of all pools |
+| Counter | The total | Orders created |
+| Histogram | The time or size that 5% go over (p95) | Duration of an email |
+
+## Find what runs out
+
+Every process with a Vittas SDK reports its memory, processor use and garbage collection, and its database connections when it has a pool. The others depend on the language. When all routes get slow at once, look here first.
+
+| Metric | What a problem looks like | What to try |
+| --- | --- | --- |
+| Memory | It climbs for hours and never comes back down | Look for a cache or a list that only grows |
+| Processor use | It stays high while requests get slower | Find the slow step in a [trace](/docs/observe/traces), or run more processes |
+| Event loop delay, in TypeScript and Python | It jumps when requests get slow | Move heavy work, such as large JSON or images, out of the request |
+| Scheduling delay, in Go | It jumps when requests get slow | The processor is too busy. Find the heavy step, or run more processes |
+| Goroutines in Go, or threads in Java and Python | It climbs and never comes back down | Look for work that never ends, such as a call without a timeout |
+| Heap in use, in Java | It stays high after each collection | Look for objects that are never released, or raise the size of the heap |
+| Waiting for a process, in PHP | Anything above zero for longer than a moment | Allow more processes with `pm.max_children`, or make the slow requests faster |
+| Garbage collection | Long collections, more and more often | The process is short of memory |
+| Waiting for a connection | Anything above zero for longer than a moment | Shorten transactions, or raise the size of the pool |
+
+## Open a metric
+
+The page of a metric shows it over time, with your deploys marked, so you see whether a version changed it. Split it by:
+
+- **Service**, to compare your apps
+- **Environment**, to compare staging with production, when you look at all of them
+- **Process**, to find the one copy that behaves differently
+- **An attribute**, such as `plan`, when your app sends one
+
+The chart draws at most 5 lines, the ones with the highest values, and says how many are left out.
+
+### The requests behind it
+
+A total over many requests can't be opened, but single measurements can. **Requests behind it** lists the requests with the highest values of a histogram, or the latest ones of a counter. Click one to see its trace at the step that measured it.
+
+It works for what your code counts or times during a request, with an SDK from version 0.8.0. A gauge has none, because no single request causes its value.
+
+## Add your own
+
+Count what matters to your product, such as orders, sign-ups or emails, with three functions of the SDK:
+
+<Tabs>
+
+```ts TypeScript
+import { counter } from '@vittas/elysia'
+
+const ordersCreated = counter('orders.created')
+ordersCreated.add(1, { plan: 'pro' })
+```
+
+```go Go
+var ordersCreated = vittas.Counter("orders.created")
+
+ordersCreated.Add(ctx, 1, metric.WithAttributes(attribute.String("plan", "pro")))
+```
+
+```python Python
+from vittas import counter
+
+orders_created = counter("orders.created")
+orders_created.add(1, {"plan": "pro"})
+```
+
+```java Java
+private static final Counter CREATED = Vittas.counter("orders.created");
+
+CREATED.add(1, Map.of("plan", "pro"));
+```
+
+```php Laravel
+Vittas::counter('orders.created')->add(1, ['plan' => 'pro']);
+```
+
+</Tabs>
+
+It shows up here within half a minute. See [send metrics](/docs/sdks/metrics).
+
+<Note>
+  Alert rules and issues come from requests and errors. They don't use metrics yet.
+</Note>

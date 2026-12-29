@@ -1,0 +1,189 @@
+---
+title: "TypeScript SDK options, variables and functions"
+description: "Every option, environment variable and function of the Vittas SDKs for Elysia, NestJS, Hono, Express, Fastify and Koa, with defaults and types."
+---
+
+The SDKs for Elysia, NestJS, Hono, Express, Fastify and Koa share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
+
+## Start the SDK
+
+<Tabs>
+
+```ts Elysia
+import { vittas } from '@vittas/elysia'
+
+new Elysia().use(vittas(options))
+```
+
+```ts NestJS
+import { VittasModule } from '@vittas/nestjs'
+
+@Module({ imports: [VittasModule.forRoot(options)] })
+export class AppModule {}
+```
+
+```ts Hono
+import { vittas } from '@vittas/hono'
+
+const app = vittas(new Hono(), options)
+```
+
+```ts Express
+import { vittas } from '@vittas/express'
+
+const app = vittas(express(), options)
+```
+
+```ts Fastify
+import { vittas } from '@vittas/fastify'
+
+const app = vittas(fastify(), options)
+```
+
+```ts Koa
+import { vittas } from '@vittas/koa'
+
+const app = vittas(new Koa(), options)
+```
+
+```ts Without a web server
+import { startVittas } from '@vittas/express' // or the package of your framework
+
+startVittas(options)
+```
+
+</Tabs>
+
+Calling it twice does nothing the second time.
+
+## Options
+
+An option wins over the variable for the same thing. Logs and metrics are the exception: they are off as soon as one of the two says so.
+
+<Field name="service" type="string">
+  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then the name in `package.json`.
+</Field>
+
+<Field name="endpoint" default="http://localhost:4318" type="string">
+  The address of the receiver. Without it, `OTEL_EXPORTER_OTLP_ENDPOINT`.
+</Field>
+
+<Field name="apiKey" type="string">
+  The API key of the project. Without it, `x-vittas-key` in `OTEL_EXPORTER_OTLP_HEADERS`. Without either, the SDK writes one warning and sends nothing.
+</Field>
+
+<Field name="version" type="string">
+  The version that runs. Without it, `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, and then what the SDK [finds by itself](/docs/sdks/versions).
+</Field>
+
+<Field name="environment" type="string">
+  Such as `production`. Without it, `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES`, then `NODE_ENV`.
+</Field>
+
+<Field name="layers" type="Record<string, Layer>">
+  Sets the layer of a function by its name, when the SDK guesses wrong. See [layers](#layers).
+</Field>
+
+<Field name="logs" default="true" type="boolean">
+  `false` sends no logs. The same as `OTEL_LOGS_EXPORTER=none`.
+</Field>
+
+<Field name="metrics" default="true" type="boolean">
+  `false` sends no metrics. The same as `OTEL_METRICS_EXPORTER=none`.
+</Field>
+
+## Environment variables
+
+They are standard OpenTelemetry variables, so they also work without a Vittas SDK.
+
+| Variable | What it sets |
+| --- | --- |
+| `OTEL_SERVICE_NAME` | Name of the app |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Address of the receiver, without a path |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `x-vittas-key=` and your API key |
+| `OTEL_RESOURCE_ATTRIBUTES` | `service.version` and `deployment.environment.name`, separated by a comma |
+| `OTEL_LOGS_EXPORTER=none` | Sends no logs |
+| `OTEL_METRICS_EXPORTER=none` | Sends no metrics |
+| `OTEL_SDK_DISABLED=true` | Turns the SDK off |
+
+## Layers
+
+When a framework doesn't say what a function is for, the SDK goes by its name.
+
+| Layer | Names |
+| --- | --- |
+| Guard | Contain `auth`, `guard`, `permission`, `jwt`, `csrf`, `acl` or `rbac`, or start with `require`, `ensure`, `verify`, `check`, `is`, `has`, `can`, `only`, `protect` or `restrict`, such as `requireAdmin` |
+| Pipe | Contain `valid`, `schema`, `parse`, `multer` or `sanitiz`, such as `validateBody` |
+| Middleware | All others |
+
+Correct a wrong guess with `layers`:
+
+```ts
+const options = {
+  layers: {
+    tenant: 'guard',
+    checkStock: 'middleware',
+  },
+}
+```
+
+## Functions
+
+All of them come from the package of your framework.
+
+<Field name="traceService(object, name)" type="returns the object">
+  Shows every method of an object as a step, such as `orders.create`.
+</Field>
+
+<Field name="traceService(Class)" type="returns the class">
+  Shows every method of a class as a step, including static ones.
+</Field>
+
+<Field name="traceJob(name, run)" type="returns a function like run">
+  Gives every call of `run` a trace of its own. See [background jobs](/docs/sdks/services-and-jobs#background-jobs).
+</Field>
+
+<Field name="traceQueue(queue)" type="all except NestJS, returns the queue">
+  Lets the jobs of a BullMQ queue continue the trace of the request that added them. The NestJS SDK does this by itself.
+</Field>
+
+<Field name="traceGraphQL(schema)" type="all except NestJS, returns the schema">
+  Times the resolvers of a GraphQL schema, and names each request after its operation. The NestJS SDK does this by itself.
+</Field>
+
+<Field name="counter(name, { description, unit })" type="has add(value, attributes)">
+  Counts something that happens.
+</Field>
+
+<Field name="histogram(name, { description, unit })" type="has record(value, attributes)">
+  Measures something whose size matters.
+</Field>
+
+<Field name="gauge(name, read, { description, unit })" type="returns nothing">
+  Calls `read` every 30 seconds and sends the number. `read` can be async.
+</Field>
+
+<Field name="flush()" type="Promise">
+  Sends what is waiting now. Call it before `process.exit(0)`.
+</Field>
+
+<Field name="startVittas(options)" type="all except NestJS">
+  Starts the SDK in a process without a web server.
+</Field>
+
+## Fixed values
+
+| What | Value |
+| --- | --- |
+| Steps and logs are sent | Every second |
+| Metrics are sent | Every 30 seconds |
+| Data that waits while Vittas is away | 16 MB at most, compressed. That is about 200,000 steps |
+| It is sent again | After 1, 2 and 4 seconds, then every 5 seconds |
+| Longest text of a log | 8,192 characters |
+| Longest text of any other value | 16,384 characters |
+| Longest wait when the app ends | 2 seconds |
+| Compression | gzip |
+
+## With your own OpenTelemetry
+
+When your app sets up OpenTelemetry before the SDK starts, the SDK only adds the steps of the framework. They go where your setup sends them, and logs and metrics stay as you configured them. The SDK says so once in the log of your app.

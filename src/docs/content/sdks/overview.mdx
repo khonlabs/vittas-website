@@ -1,0 +1,190 @@
+---
+title: "Connect your backend to Vittas"
+description: "Choose the Vittas SDK for your framework in TypeScript, Python, Go, PHP or Java, from NestJS to FastAPI and Laravel, or use standard OpenTelemetry."
+---
+
+Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is an SDK that names every step of the framework. Everything else connects with the standard OpenTelemetry SDK of its language.
+
+## Choose your framework
+
+### TypeScript and JavaScript
+
+<Cards>
+  <Card title="Elysia" href="/docs/sdks/elysia">
+    Version 1
+  </Card>
+
+  <Card title="NestJS" href="/docs/sdks/nestjs">
+    Version 11 or 12
+  </Card>
+
+  <Card title="Hono" href="/docs/sdks/hono">
+    Version 4 or 5
+  </Card>
+
+  <Card title="Express" href="/docs/sdks/express">
+    Version 4.17 or 5
+  </Card>
+
+  <Card title="Fastify" href="/docs/sdks/fastify">
+    Version 5
+  </Card>
+
+  <Card title="Koa" href="/docs/sdks/koa">
+    Version 2.13 or 3
+  </Card>
+</Cards>
+
+### Python
+
+<Cards>
+  <Card title="FastAPI" href="/docs/sdks/fastapi">
+    0.115 or later
+  </Card>
+
+  <Card title="Django" href="/docs/sdks/django">
+    5.2 or later, also with REST Framework, Ninja and Channels
+  </Card>
+</Cards>
+
+### Go
+
+<Cards>
+  <Card title="Gin" href="/docs/sdks/gin">
+    1.11 or later
+  </Card>
+
+  <Card title="chi" href="/docs/sdks/chi">
+    5.2 or later
+  </Card>
+
+  <Card title="Echo" href="/docs/sdks/echo">
+    5.2 or later
+  </Card>
+
+  <Card title="Fiber" href="/docs/sdks/fiber">
+    3.6 or later
+  </Card>
+</Cards>
+
+### PHP, Java and everything else
+
+<Cards>
+  <Card title="Laravel" href="/docs/sdks/laravel">
+    12 or 13. You change no code.
+  </Card>
+
+  <Card title="Spring Boot" href="/docs/sdks/spring-boot">
+    3.5 or 4. You change no code.
+  </Card>
+
+  <Card title="OpenTelemetry" href="/docs/sdks/opentelemetry">
+    hapi, Flask, .NET, Ruby and any other language.
+  </Card>
+</Cards>
+
+## What the SDK adds
+
+Both ways show requests, errors, databases and calls to other services. The Vittas SDK shows more, because it follows one framework closely.
+
+|  | Vittas SDK | Standard OpenTelemetry |
+| --- | --- | --- |
+| Requests, queries, calls to other services | Yes | Yes |
+| Middleware and handlers | Yes | In Express, Fastify, NestJS and Koa |
+| Guards, pipes, validators, services | Yes, with their names | No |
+| Queue jobs, scheduled jobs, WebSocket messages | Yes | Depends on the library |
+| Logs next to the step that wrote them | The usual loggers without setup | With a log exporter |
+| Memory, processor use, garbage collection | Without setup | With a metrics exporter |
+| Version of the app | Found by itself | You set it with every deploy |
+| An error that ends the process | Sent before it ends, in Go when it starts again | Usually lost |
+
+The SDKs of the five languages do the same, with a few differences that come from the language:
+
+|  | Services | Databases | Jobs of a queue |
+| --- | --- | --- | --- |
+| TypeScript | Without setup in NestJS, one line for each service elsewhere | Without setup | Without setup in NestJS, one line elsewhere |
+| Python | Without setup for what `Depends()` gives in FastAPI, one line for each class or function elsewhere | Without setup | Celery without setup, one line for others |
+| Go | One line for each function | One line where you connect | One line |
+| PHP | Without setup with a PHP extension, one line for each piece of work without it | Without setup | Without setup |
+| Java | Without setup | Without setup | Kafka and RabbitMQ without setup, one line for others |
+
+## The three variables
+
+Every way of connecting uses the same standard variables. **Settings > Connect** shows them with your real address, and with your key right after you [created it](/docs/manage/projects#api-keys).
+
+<Screenshot
+  name="connect"
+  height={1000}
+  alt="The Connect page with a button for each framework in TypeScript, Go, Python, Java and PHP, and below them the .env file to copy and the command that installs the SDK"
+  caption="Pick your framework, and copy what the page shows"
+/>
+
+```sh .env
+OTEL_SERVICE_NAME=my-api
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+```
+
+| Variable | What it is |
+| --- | --- |
+| `OTEL_SERVICE_NAME` | The name of this app in Vittas. Give each app its own |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | The address of your receiver. The SDK adds the path itself |
+| `OTEL_EXPORTER_OTLP_HEADERS` | The API key of your project |
+
+Several apps can use one key. When they belong to the same project, a request that goes through all of them is one trace. Use a [separate key](/docs/manage/projects#api-keys) for each place that your apps run, so you can revoke one without the others.
+
+## Where the SDK comes from
+
+Your own Vittas serves the SDKs, so you need no account at a package registry. They are not on npm, PyPI, the public Go proxy, Packagist or Maven Central.
+
+<Tabs>
+
+```sh TypeScript
+bun add http://localhost:4318/sdk/vittas-elysia-0.11.0.tgz
+```
+
+```sh Python
+pip install http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+```
+
+```sh Go
+go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
+go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
+go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@v0.11.0
+```
+
+```sh PHP
+composer config repositories.vittas composer http://localhost:4318/sdk/composer
+composer config secure-http false # only for an address without HTTPS
+composer require vittas/laravel
+```
+
+```xml Maven
+<repository>
+  <id>vittas</id>
+  <url>http://localhost:4318/sdk/maven</url>
+</repository>
+```
+
+</Tabs>
+
+An installation keeps the files of every older version. Your lockfile stays valid after you update Vittas, and you move to a newer SDK when you want to.
+
+## What it costs your app
+
+- **It never changes an answer.** Your app answers the same with and without the SDK.
+- **It never stops your app.** When Vittas is down, the SDK says so once in the log, keeps a limited amount of data for later, and your app goes on. See [what happens then](/docs/sdks/privacy#when-vittas-is-down).
+- **It works in the background.** Steps and logs are sent once a second in compressed batches, metrics every 30 seconds. PHP sends after each answer.
+- **Without an API key, it sends nothing.** It writes one warning, and your app stays as it was.
+
+## Requirements
+
+| Language | Version |
+| --- | --- |
+| TypeScript and JavaScript | Bun, or Node.js 22.15 or later |
+| Python | 3.11 or later |
+| Go | 1.26 or later |
+| PHP | 8.2 or later |
+| Java | 17 or later |
+
+Your app has to run on a server that stays up, such as a container or a virtual machine, because the SDK sends in the background after your app has answered.

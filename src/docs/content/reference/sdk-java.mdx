@@ -1,0 +1,132 @@
+---
+title: "Java SDK properties and methods"
+description: "Every property of the Vittas starter for Spring Boot and every method of the class Vittas: trace, job, wrap, recordError, counter, histogram, gauge."
+---
+
+The starter for Spring Boot needs no code, so most apps only use its properties. The class `io.github.khonlabs.vittas.Vittas` is for what Spring doesn't make itself. See [Spring Boot](/docs/sdks/spring-boot) for how to install it.
+
+## Coordinates
+
+| What | Value |
+| --- | --- |
+| Repository | `/sdk/maven` on your receiver, such as `http://localhost:4318/sdk/maven` |
+| Group | `io.github.khonlabs` |
+| Artifact | `vittas-spring-boot-starter` |
+| Version | `0.11.0` |
+
+## Properties
+
+A property wins over the variable for the same thing. Logs and metrics are the exception: they are off as soon as one of the two says so.
+
+<Field name="vittas.service" type="string">
+  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then `spring.application.name`.
+</Field>
+
+<Field name="vittas.endpoint" default="http://localhost:4318" type="string">
+  The address of the receiver. Without it, `OTEL_EXPORTER_OTLP_ENDPOINT`.
+</Field>
+
+<Field name="vittas.api-key" type="string">
+  The API key of the project. Without it, `x-vittas-key` in `OTEL_EXPORTER_OTLP_HEADERS`. Without either, the SDK writes one warning and sends nothing.
+</Field>
+
+<Field name="vittas.version" type="string">
+  The version that runs. Without it, `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, and then what the SDK [finds by itself](/docs/sdks/versions).
+</Field>
+
+<Field name="vittas.environment" type="string">
+  Such as `production`. Without it, `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES`, then an active profile with a name such as `production`, `staging` or `dev`.
+</Field>
+
+<Field name="vittas.layers.<Name>" type="layer">
+  Sets the layer of a filter or an interceptor by the name of its class, when the SDK guesses wrong. The layers are `middleware`, `guard`, `pipe`, `handler` and `provider`.
+</Field>
+
+<Field name="vittas.services.enabled" default="true" type="boolean">
+  `false` leaves your services and other beans alone.
+</Field>
+
+<Field name="vittas.logs" default="true" type="boolean">
+  `false` sends no logs. The same as `OTEL_LOGS_EXPORTER=none`.
+</Field>
+
+<Field name="vittas.metrics" default="true" type="boolean">
+  `false` sends no metrics. The same as `OTEL_METRICS_EXPORTER=none`.
+</Field>
+
+The SDK reads the [same variables](/docs/reference/sdk#environment-variables) as the one for TypeScript, from the environment or from `.env` in the folder where your app runs. `OTEL_SDK_DISABLED=true` turns it off.
+
+## Layers
+
+| Layer | Names of filters and interceptors |
+| --- | --- |
+| Guard | Contain `auth`, `guard`, `permission`, `jwt`, `csrf`, `acl` or `rbac`, or start with `Require`, `Ensure`, `Verify`, `Check`, `Only`, `Protect` or `Restrict`, such as `RequireUserFilter`. The filters of Spring Security are guards too |
+| Pipe | Contain `valid`, `schema`, `parse`, `multipart` or `sanitiz` |
+| Middleware | All others |
+
+## Methods
+
+All of them are static methods of `Vittas`. In an app without an API key, such as in its tests, they only run your code.
+
+### Steps and errors
+
+<Field name="trace(String name, Work work)" type="what work gives back">
+  Shows a piece of code as a step, such as `render the invoice`. For code that is not a method of a bean, or one that a bean calls on itself. It also takes work that gives nothing back. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+</Field>
+
+<Field name="trace(HttpClient client)" type="HttpClient">
+  Measures the requests of a client that is not a bean.
+</Field>
+
+<Field name="recordError(Throwable thrown)" type="void">
+  Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
+</Field>
+
+### Background work
+
+<Field name="job(String name, Task task)" type="void">
+  Runs one background job that nobody asked for, such as one of a schedule, as a trace of its own.
+</Field>
+
+<Field name="job(String name, Map<String, String> headers, Task task)" type="void">
+  Runs one job of a queue. With the headers of the message, it continues the trace of the request that sent it.
+</Field>
+
+<Field name="headers()" type="Map<String, String>">
+  Gives what a message has to carry for that. Empty outside of a request or job.
+</Field>
+
+<Field name="wrap(Runnable task)" type="Runnable">
+  Makes work on a thread that Spring doesn't manage belong to the request or job that starts it.
+</Field>
+
+### Metrics
+
+<Field name="counter(String name, String unit, String description)" type="Counter">
+  Counts something that happens, with `add(value)` or `add(value, attributes)`. The unit and description can be left out.
+</Field>
+
+<Field name="histogram(String name, String unit, String description)" type="Histogram">
+  Measures something whose size matters, with `record(value)` or `record(value, attributes)`. The unit and description can be left out.
+</Field>
+
+<Field name="gauge(String name, String unit, String description, DoubleSupplier read)" type="void">
+  Calls `read` every 30 seconds and sends the number. The unit and description can be left out.
+</Field>
+
+### Sending
+
+<Field name="flush()" type="void">
+  Sends everything that is waiting, which takes at most two seconds. Spring does it when your app ends.
+</Field>
+
+## Fixed values
+
+| What | Value |
+| --- | --- |
+| Steps and logs are sent | Every second |
+| Metrics are sent | Every 30 seconds |
+| Steps that wait at most | 8,192 |
+| A batch is tried for | About 5 seconds, then dropped |
+| Longest text of a value | 16,384 characters |
+| Longest wait when the app ends | 2 seconds |

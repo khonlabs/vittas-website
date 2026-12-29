@@ -1,0 +1,109 @@
+---
+title: "Databases and ORMs the SDK can see"
+description: "See which PostgreSQL, MySQL and Redis libraries show their queries in Vittas for TypeScript, Python, Go, PHP and Java, and what to do for others."
+---
+
+Queries show up in a trace under the step that ran them. You add nothing to your code, except in Go, where you change the line where you connect.
+
+## Supported libraries
+
+<Tabs>
+  <Tab title="TypeScript">
+    | Library | Database | Lowest version |
+    | --- | --- | --- |
+    | `Bun.sql` | PostgreSQL, MySQL | Comes with Bun |
+    | `Bun.redis` | Redis | Comes with Bun |
+    | `pg` | PostgreSQL | Any that your app can use |
+    | `postgres` | PostgreSQL | 4.0 |
+    | `mysql2` | MySQL | 3.20 |
+    | `ioredis` | Redis | 5.11 |
+    | `redis` | Redis | 5.12 |
+
+    ORMs that use one of these libraries, such as Drizzle and TypeORM, work as well.
+  </Tab>
+  <Tab title="Python">
+    | Library | Database | Lowest version |
+    | --- | --- | --- |
+    | The ORM of Django, and its raw cursors | Any that Django can use | Django 5.2 |
+    | SQLAlchemy, also with SQLModel | Any that it can use | 2.0.36 |
+    | asyncpg | PostgreSQL | 0.30 |
+    | psycopg | PostgreSQL | 3.2 |
+    | redis | Redis | 6.1 |
+
+    Drivers such as psycopg2, PyMySQL and `sqlite3` show up when they are used through an ORM, not when your code calls them itself. `stream` and `copy` of psycopg don't show up.
+  </Tab>
+  <Tab title="Go">
+    | Library | Package | Lowest version |
+    | --- | --- | --- |
+    | pgx | `vittaspgx` | 5.8 |
+    | `database/sql`, with GORM, sqlx or Ent on top | `vittassql` | Comes with Go |
+    | go-redis | `vittasredis` | 9.10 |
+
+    See [how to connect with them](/docs/sdks/go#measure-your-databases).
+  </Tab>
+  <Tab title="PHP">
+    | Library | Database |
+    | --- | --- |
+    | Eloquent, the query builder and `DB` of Laravel | PostgreSQL, MySQL, MariaDB, SQLite and SQL Server |
+    | phpredis and Predis, through Laravel | Redis |
+
+    Opening the connection is a step of its own, because PHP does it again for every request. A connection of PDO that your code opened itself doesn't show up.
+  </Tab>
+  <Tab title="Java">
+    | Library | Database |
+    | --- | --- |
+    | Everything that goes through a `DataSource`, so also JPA, Hibernate, jOOQ and MyBatis | Any with a JDBC driver |
+    | Lettuce, the client that Spring Boot uses | Redis |
+    | Repositories of Spring Data | Any. The method of the repository is a step |
+  </Tab>
+</Tabs>
+
+## What you see
+
+- The query without its values, such as `SELECT * FROM orders WHERE id = $1`
+- How long it took, and which step ran it
+- The error and code of the database when it failed
+- The same query many times in one request, which Vittas reports as an [issue](/docs/observe/issues#repeated-query)
+
+Values in SQL and Redis keys never leave your app. A database often repeats a value in its error, such as an email that is already taken. The SDK replaces it with `?`.
+
+## Connection pools
+
+The SDK also measures how many connections are busy and how many queries wait for one. This works with `pg`, `mysql2`, `postgres` and `Bun.sql`, with SQLAlchemy, asyncpg and the pool of psycopg, with pgx, `database/sql` and go-redis, and with HikariCP. PHP has no pools. See [metrics](/docs/sdks/metrics).
+
+## Other databases
+
+Others, such as `bun:sqlite` and MongoDB, don't show up yet. Their time counts for the step that calls them. To see it apart from the rest, name the service that talks to the database:
+
+<Tabs>
+
+```ts TypeScript
+import { traceService } from '@vittas/elysia'
+
+export const catalog = traceService({ findProduct, saveProduct }, 'catalog')
+```
+
+```python Python
+from vittas import trace
+
+@trace
+class Catalog:
+    def find_product(self, id): ...
+```
+
+```go Go
+func (c *Catalog) FindProduct(ctx context.Context, id string) (product *Product, err error) {
+	defer vittas.Trace(&ctx, &err)()
+	// ...
+}
+```
+
+```php PHP
+$product = Vittas::trace('find the product', fn () => $this->products->findOne(['_id' => $id]));
+```
+
+</Tabs>
+
+In NestJS and Spring Boot, the class that calls the database already is a step.
+
+If your database has its own OpenTelemetry instrumentation, use [standard OpenTelemetry](/docs/sdks/opentelemetry). Vittas shows every span with `db.system.name` as a database step.

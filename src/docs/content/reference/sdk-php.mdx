@@ -1,0 +1,126 @@
+---
+title: "PHP SDK settings and functions"
+description: "Every setting of config/vittas.php and every function of the class Vittas for Laravel: trace, job, headers, recordError, guzzle, counter and gauge."
+---
+
+The package for [Laravel](/docs/sdks/laravel) needs no code, so most apps only use its variables. The class `Vittas\Laravel\Vittas` is for what Laravel doesn't know.
+
+## Package
+
+| What | Value |
+| --- | --- |
+| Repository | `/sdk/composer` on your receiver, such as `http://localhost:4318/sdk/composer` |
+| Name | `vittas/laravel` |
+| Version | `0.11.0` |
+| Needs | PHP 8.2, Laravel 12 or 13, and the extensions `curl` and `zlib` |
+
+## Settings
+
+`php artisan vendor:publish --tag=vittas-config` copies them into `config/vittas.php`. A setting wins over the variable for the same thing.
+
+<Field name="endpoint" default="http://localhost:4318" type="string">
+  The address of the receiver. Without it, `OTEL_EXPORTER_OTLP_ENDPOINT`.
+</Field>
+
+<Field name="api_key" type="string">
+  The API key of the project. Without it, `x-vittas-key` in `OTEL_EXPORTER_OTLP_HEADERS`. Without either, the package writes one warning and sends nothing.
+</Field>
+
+<Field name="service" type="string">
+  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then the name in `config/app.php`.
+</Field>
+
+<Field name="version" type="string">
+  The version that runs. Without it, `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, and then what the package [finds by itself](/docs/sdks/versions).
+</Field>
+
+<Field name="environment" type="string">
+  Such as `production`. Without it, `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES`, then `APP_ENV`.
+</Field>
+
+<Field name="layers" type="array">
+  Sets the layer of a middleware by the name of its class, when the package guesses wrong, such as `['TenantFilter' => 'guard']`. The layers are `middleware`, `guard`, `pipe`, `handler` and `provider`.
+</Field>
+
+<Field name="logs" default="true" type="bool">
+  `false` sends no logs. The same as `OTEL_LOGS_EXPORTER=none`.
+</Field>
+
+<Field name="metrics" default="true" type="bool">
+  `false` sends no metrics. The same as `OTEL_METRICS_EXPORTER=none`.
+</Field>
+
+<Field name="disabled" default="false" type="bool">
+  `true` turns everything off. The same as `OTEL_SDK_DISABLED=true`.
+</Field>
+
+The file has more lines, such as `headers`, `attributes` and `commit`. They only read variables, because Laravel can't read `.env` any more after `php artisan config:cache`. Leave them as they are.
+
+## Layers
+
+| Layer | Names of middleware |
+| --- | --- |
+| Guard | Contain `auth`, `guard`, `permission`, `jwt`, `csrf`, `acl`, `rbac`, `role`, `forgery` or `signature`, or start with `Require`, `Ensure`, `Verify`, `Check`, `Only`, `Protect` or `Restrict`, such as `EnsureTokenIsValid` |
+| Pipe | Contain `valid`, `schema`, `parse`, `sanitiz`, `trim` or `convert` |
+| Middleware | All others |
+
+## Functions
+
+All of them are static functions of `Vittas`. In an app without an API key, such as in its tests, they only run your code.
+
+### Steps and errors
+
+<Field name="trace(string $name, callable $work)" type="what work gives back">
+  Shows a piece of code as a step, such as `render the invoice`. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+</Field>
+
+<Field name="recordError(Throwable $thrown)" type="void">
+  Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
+</Field>
+
+<Field name="guzzle()" type="Closure">
+  Measures the requests of a client of Guzzle that your app makes itself. Push it on the `HandlerStack` of the client. The `Http` facade needs no such call.
+</Field>
+
+### Background work
+
+<Field name="job(string $name, callable $work, array $headers = [])" type="what work gives back">
+  Runs one background job that Laravel doesn't know, such as a message of a broker, as a trace of its own. With the headers of the message, it continues the trace of the request that sent it.
+</Field>
+
+<Field name="headers()" type="array">
+  Gives what a message has to carry for that. Empty outside of a request or job.
+</Field>
+
+### Metrics
+
+<Field name="counter(string $name, string $unit = '', string $description = '')" type="Counter">
+  Counts something that happens, with `add($value, $attributes)`.
+</Field>
+
+<Field name="histogram(string $name, string $unit = '', string $description = '')" type="Histogram">
+  Measures something whose size matters, with `record($value, $attributes)`.
+</Field>
+
+<Field name="gauge(string $name, callable $read, string $unit = '', string $description = '')" type="void">
+  Calls `read` every 30 seconds and sends the number. Call it in the method `boot()` of a service provider.
+</Field>
+
+### Sending
+
+<Field name="flush()" type="void">
+  Sends everything that is waiting, which takes at most two seconds. Laravel does it after each request and job.
+</Field>
+
+## Fixed values
+
+| What | Value |
+| --- | --- |
+| Steps and logs of a request are sent | After its answer |
+| Those of a queue worker | Between jobs, once a second at most |
+| Those of a long command | Every 5 seconds |
+| Metrics are sent | Every 30 seconds |
+| Steps of one command | 4,096 at most |
+| Data that waits in a process that goes on | 8 MB, compressed |
+| Longest text of a value | 16,384 characters |
+| Longest time for sending | 2 seconds |

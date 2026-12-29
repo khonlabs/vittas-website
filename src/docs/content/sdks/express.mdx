@@ -1,0 +1,162 @@
+---
+title: "Trace an Express app with Vittas"
+description: "Install the Vittas SDK for Express 4.17 or 5 and see middleware, guards, body parsers, handlers, services, queries and outgoing requests by name."
+---
+
+The SDK for [Express](https://expressjs.com) 4.17 and 5 sends every step of your app to Vittas: middleware, guards, body parsers, handlers, error handlers, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Express**, and copy the `.env` it shows into your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    <Tabs>
+
+    ```sh Bun
+    bun add http://localhost:4318/sdk/vittas-express-0.11.0.tgz
+    ```
+
+    ```sh Node.js
+    npm install http://localhost:4318/sdk/vittas-express-0.11.0.tgz
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Wrap your app where you create it">
+    ```ts src/index.ts
+    import { vittas } from '@vittas/express'
+    import express from 'express'
+
+    const app = vittas(express())
+
+    app.get('/', (req, res) => res.send('Hello'))
+
+    app.listen(3000)
+    ```
+  </Step>
+  <Step title="Start your app and call it once">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself. On Node.js, start your app with `node --env-file=.env`.
+  </Step>
+</Steps>
+
+Wrap only the app that gets the requests. Routers and other apps that you add to it with `app.use()` are seen by themselves.
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware | A step with its name. It ends when it calls `next()`, so it doesn't count the time of what comes after it |
+| A middleware that checks access | A guard, by its name |
+| Body parsers | A step such as `jsonParser`, when it takes 1 ms or longer or rejects the body |
+| Functions that validate | A step such as `validateBody` |
+| Route handlers | A step with the method and path, or the name of the function |
+| Error handlers and `app.param()` | A step for each that did something |
+| `res.json()` and `res.render()` | A step when it takes 1 ms or longer |
+| Queries and outgoing requests | A step under whatever called them |
+
+A request that a guard rejects still shows the route it was for, such as `/orders/:id/pay`.
+
+## Name your steps
+
+Functions show up with their own names, so give your middleware one:
+
+```ts
+app.use(function checkSession(req, res, next) {
+  // ...
+  next()
+})
+```
+
+A name such as `checkSession` or `requireAdmin` says that it is a guard. When the guess is wrong, say it yourself:
+
+```ts
+const app = vittas(express(), { layers: { checkStock: 'middleware' } })
+```
+
+Functions without a name are only sent when they take 1 ms or longer. See [how guards are recognized](/docs/reference/sdk#layers).
+
+## Show your services
+
+Express has no service classes that the SDK could find, so wrap yours once.
+
+```ts
+import { traceService } from '@vittas/express'
+
+// An object, with the name to show
+export const orders = traceService({ find, create }, 'orders')
+
+// A class, including its static methods
+traceService(OrderService)
+```
+
+## Background jobs and queues
+
+Wrap each function that runs outside a request with `traceJob`. With `traceQueue`, a job of BullMQ also continues the trace of the request that added it.
+
+```ts
+import { traceJob, traceQueue } from '@vittas/express'
+
+export const receipts = traceQueue(new Queue('receipts'))
+
+new Worker('receipts', traceJob('receipts', async (job) => {
+  // ...
+}))
+
+cron.schedule('0 * * * *', traceJob('hourly report', sendReport))
+```
+
+A process without a web server calls `startVittas()` once first. See [services and background jobs](/docs/sdks/services-and-jobs).
+
+## GraphQL
+
+Every GraphQL request has the same URL. Wrap your schema, and each operation becomes a route of its own, such as `QUERY Feed`:
+
+```ts
+import { traceGraphQL } from '@vittas/express'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
+
+## See why a request was rejected
+
+When Zod, Valibot, Joi, Yup or `express-openapi-validator` rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. What the caller sent never leaves your app.
+
+For this, the error of the validator has to reach Express. Pass it to `next(error)` or throw it. A function that catches it and answers by itself shows as the one that rejected the request, without the fields.
+
+## Good to know
+
+- **An error that becomes a 404 is not a failure.** What an error means is known once your error handler has answered.
+- **In Express 4, an async handler that fails can end the process**, because Express 4 doesn't wait for a `Promise`. The SDK changes nothing about it. Express 5 handles the error.
+- **Functions that you give to `app.param()` inside a mounted app** are not seen.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `console` and pino work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk">
+    Every option, variable and function.
+  </Card>
+</Cards>

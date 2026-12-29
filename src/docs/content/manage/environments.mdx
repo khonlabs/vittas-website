@@ -1,0 +1,81 @@
+---
+title: "Keep staging apart from production"
+description: "Name the places your app runs in, look at one of them at a time, and give staging and production issues and alerts of their own, all in one project."
+---
+
+An environment is a place where your app runs, such as `production` or `staging`. Vittas keeps them apart, so a test on staging never looks like a problem that your users have. When your app runs in one place, there is nothing to choose, and you can skip this page.
+
+## Name each environment
+
+You don't create anything in Vittas. Your app says where it runs, and the environment appears with its first request. It disappears 30 days after its last one.
+
+The SDKs read the variable that is usual for the language, such as `NODE_ENV` or `APP_ENV`. This one works in every language, also with standard OpenTelemetry:
+
+```sh .env on staging
+OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=staging
+```
+
+[Set the environment](/docs/sdks/versions#set-the-environment) lists what each SDK reads. Check these when something looks wrong:
+
+- **Staging shows up as production.** It probably runs with `NODE_ENV=production` too. Name it with the line above.
+- **There is one called `default`.** That is where apps are that don't say where they run.
+- **One place shows up as two.** Each language reads another variable, so an API in TypeScript can be in `production` while its worker in Go is in `default`. Give both the same name.
+
+<Tip>
+  Do you start a copy of your app for every pull request? Call them all `preview`. With a name for each, the list gets long, and the same error opens an issue in every one.
+</Tip>
+
+## Choose the one you look at
+
+As soon as a project has two environments, a menu with their names appears at the top, next to the services.
+
+<Screenshot
+  name="environments"
+  height={800}
+  alt="The Overview page with an open menu at the top. It has All environments, production, which is selected, and staging"
+  caption="The Overview of production, with the menu to switch"
+/>
+
+It counts for the **Overview**, **Issues**, **Requests**, **Logs**, **Metrics** and **Deploys** pages, and for the [search](/docs/manage/account#search). Your choice stays when you go to another page, and it is part of the address, so a teammate who opens your link sees the same.
+
+The page of one issue, request or deploy is always about the environment it happened in.
+
+### Which one comes first
+
+Pages open with the environment that your users are on. Vittas finds it by its name:
+
+1. `production`, `prod` or `live`, also with something behind it, such as `production-eu`
+2. `default`, because people often name only the other ones
+3. The one that sent data first
+
+If some of your services name their environment and others don't, one of them could be missing from that view. Then pages open with **All environments**.
+
+The page with all of your projects uses the same choice for its numbers.
+
+### Look at all of them
+
+With **All environments**, a row says where it comes from, such as `orders-api on staging`. The totals at the top mix your tests with your users, so use this view to look for something and not to judge how you are doing.
+
+To put two next to each other, use the [Advanced view](/docs/manage/account#normal-and-advanced):
+
+- On **Requests**, choose **Environment** under [Compare by](/docs/observe/requests#compare-groups).
+- On the page of a [metric](/docs/observe/metrics#open-a-metric), split it by environment.
+
+## What each environment has of its own
+
+| What | How it is kept apart |
+| --- | --- |
+| [Issues](/docs/observe/issues) | The same problem on staging and on production is two issues. When you resolve one, the other stays open |
+| [Errors](/docs/observe/errors) | The same. **Same error also on** leads from one to the other |
+| [Deploys](/docs/observe/deploys) | A deploy to staging is compared with what ran on staging before |
+| [Alert rules](/docs/alerts/rules#one-environment-or-all) | A rule watches one environment, and a new one starts with the one that your users are on |
+| [AI assistants](/docs/ai/assistants) | They see the names, and can ask about one of them |
+
+[Uptime](/docs/observe/uptime) checks, [sampling](/docs/manage/sampling) and [usage](/docs/manage/usage) belong to the whole project.
+
+## One project or two
+
+Use one project for all environments of a product. You set it up once, and Vittas can tell you that an error on staging is also in production.
+
+- Give each environment [its own API key](/docs/manage/projects#api-keys), so you can revoke one without touching the others.
+- Make a second project in another [organization](/docs/manage/members) only when people who work on staging may not see production.

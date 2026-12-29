@@ -134,11 +134,11 @@ pre {
 .solid:hover {
   background: #dcdad6;
 }
-.line {
+.button.line {
   border-color: rgb(255 255 255 / 0.42);
   background: rgb(0 0 0 / 0.35);
 }
-.line:hover {
+.button.line:hover {
   border-color: #fff;
   background: #000;
 }

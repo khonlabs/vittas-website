@@ -1,0 +1,138 @@
+---
+title: "HTTP endpoints of the receiver"
+description: "Send OTLP traces, logs and metrics to Vittas, report a deploy from your CI, download the SDKs and check health, with every field and status code."
+---
+
+The receiver takes data from your apps. It listens on port 4318, or on your own domain such as `https://ingest.example.com`. All requests except health and SDK files need an API key of the project.
+
+```http
+x-vittas-key: vt_YOUR_API_KEY
+```
+
+## Send telemetry
+
+The three addresses follow the OpenTelemetry protocol (OTLP) over HTTP, so any OTLP exporter works.
+
+| Request | Takes |
+| --- | --- |
+| `POST /v1/traces` | Spans |
+| `POST /v1/logs` | Log records |
+| `POST /v1/metrics` | Gauges, sums, histograms, exponential histograms and summaries |
+
+- **Format:** `application/x-protobuf` or `application/json`.
+- **Compression:** `content-encoding: gzip`, or none.
+- **Size:** at most 16 MB for each request, before and after decompression, and at most 50,000 items.
+- **Age:** data older than 7 days or more than 1 hour in the future is refused. The answer says how many items were.
+- **Long texts** are cut: messages at 8,192 characters, stack traces at 32,768, and names at 256.
+- **Sent twice:** the same bytes count once, so sending again is safe.
+
+```sh
+curl -i https://ingest.example.com/v1/traces \
+  -H "x-vittas-key: vt_YOUR_API_KEY" \
+  -H "content-type: application/json" \
+  -d "{}"
+```
+
+## Report a deploy
+
+`POST /v1/deploys` adds the commit, author and changed files to a deploy. Send it from your CI, before or after the new version starts. A report belongs to the deploy of the same version right before or right after it, and replaces its details. When another version ran in between, it is a new deploy, such as after a rollback.
+
+<Field name="service" type="string" required>
+  The name of the app, exactly as in `OTEL_SERVICE_NAME`. At most 200 characters.
+</Field>
+
+<Field name="version" type="string" required>
+  The version, exactly as your app reports it. At most 200 characters. A Vittas SDK shortens a commit to 7 characters.
+</Field>
+
+<Field name="environment" type="string">
+  The environment, exactly as your app reports it, such as `production`. At most 100 characters. Without it, the report goes to the environment that the service ran in during the last 7 days. When it ran in several, Vittas answers `422` and names them.
+</Field>
+
+<Field name="commit" type="string">
+  The full commit. At most 64 characters.
+</Field>
+
+<Field name="message" type="string">
+  The commit message. At most 1,000 characters.
+</Field>
+
+<Field name="author" type="string">
+  Who made the change. At most 200 characters.
+</Field>
+
+<Field name="filesChanged" type="string[]">
+  Paths of the files that changed. At most 500, with at most 500 characters each.
+</Field>
+
+<Field name="deployedAt" type="string">
+  When it was deployed, as an ISO 8601 date with a time zone, such as `2026-12-26T14:00:00Z`. Without it, now.
+</Field>
+
+<Tabs>
+
+```sh curl
+curl --fail-with-body https://ingest.example.com/v1/deploys \
+  -H "x-vittas-key: $VITTAS_API_KEY" \
+  -H "content-type: application/json" \
+  -d '{
+    "service": "orders-api",
+    "environment": "production",
+    "version": "3f9c2ab",
+    "commit": "3f9c2ab47d1e0c5b8a6f4d2e1c0b9a8f7e6d5c4b",
+    "message": "Load products one by one",
+    "author": "Dana",
+    "filesChanged": ["src/orders/order.service.ts"]
+  }'
+```
+
+```ts TypeScript
+await fetch('https://ingest.example.com/v1/deploys', {
+  method: 'POST',
+  headers: {
+    'x-vittas-key': process.env.VITTAS_API_KEY!,
+    'content-type': 'application/json',
+  },
+  body: JSON.stringify({
+    service: 'orders-api',
+    environment: 'production',
+    version: '3f9c2ab',
+    message: 'Load products one by one',
+    filesChanged: ['src/orders/order.service.ts'],
+  }),
+})
+```
+
+</Tabs>
+
+The answer is `204` without a body. There is a ready step for GitHub Actions in [versions](/docs/sdks/versions#report-a-deploy-from-your-ci).
+
+## Other addresses
+
+| Request | Answer |
+| --- | --- |
+| `GET /health` | `{"status":"ok"}` when the receiver runs. Needs no key |
+| `GET /sdk/vittas-elysia-0.11.0.tgz` | The npm package of an SDK. Also for `nestjs`, `hono`, `express`, `fastify` and `koa`, and every older version |
+| `GET /sdk/python/vittas-0.11.0-py3-none-any.whl` | The [SDK for Python](/docs/sdks/fastapi), and every older version |
+| `/sdk/go` | The SDK for Go. The address works as a [Go module proxy](/docs/sdks/go#install), so it goes into `GOPROXY` |
+| `/sdk/composer` | The SDK for Laravel. The address works as a [repository of Composer](/docs/sdks/laravel#install) |
+| `/sdk/maven` | The SDK for Spring Boot. The address works as a [Maven repository](/docs/sdks/spring-boot#install) for Maven and Gradle |
+
+None of the addresses for SDKs needs a key.
+
+## Status codes
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| `200` | Received | Nothing |
+| `204` | The deploy was saved | Nothing |
+| `400` | The body can't be read | Check the content type and the compression |
+| `401` | The API key is missing, wrong or revoked | Create a new one on **Settings > API keys** |
+| `413` | The request is larger than 16 MB, or has more than 50,000 items | Send smaller batches |
+| `415` | The compression isn't gzip | Use gzip, or none |
+| `422` | A field of the deploy is missing or too long, or the service runs in several environments | Read the answer, which says what is wrong |
+| `503` | Too much is waiting, or the key can't be checked right now | Send again after the seconds in `retry-after`. The Vittas SDKs and OpenTelemetry exporters do this by themselves |
+
+## Reading data
+
+The web app has no public API for reading data yet. To read it from a program, connect over [MCP](/docs/reference/mcp-tools).

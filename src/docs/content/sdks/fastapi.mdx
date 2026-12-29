@@ -1,0 +1,191 @@
+---
+title: "Trace a FastAPI app with Vittas"
+description: "Install the Vittas SDK for FastAPI 0.115 or later and see middleware, dependencies, security, Pydantic checks, endpoints, services and queries by name."
+---
+
+The SDK for [FastAPI](https://fastapi.tiangolo.com) 0.115 or later sends every step of your app to Vittas: middleware, dependencies, security, checking the input, endpoints, services, database queries and outgoing requests. It also sends logs and metrics. It needs Python 3.11 or later, and works with uvicorn, gunicorn, hypercorn and granian, also with several workers.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **FastAPI**, and copy the `.env` it shows into the folder where your app runs.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+
+    The SDK reads that file by itself. It only takes variables of OpenTelemetry from it.
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    <Tabs>
+
+    ```sh uv
+    uv add http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+    ```
+
+    ```sh pip
+    pip install http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+    ```
+
+    ```sh Poetry
+    poetry add http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+    ```
+
+    ```text requirements.txt
+    vittas @ http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+    ```
+
+    </Tabs>
+
+    The SDK is not on PyPI, so ask for the file and not for the name. While you build an image, `localhost` is the build container, so use an address that it can reach.
+  </Step>
+  <Step title="Wrap your app where you create it">
+    ```python main.py
+    from fastapi import FastAPI
+    from vittas.fastapi import vittas
+
+    app = vittas(FastAPI())
+    ```
+
+    You get the same app back, so everything else stays as it is. Apps that you mount in it are measured too.
+  </Step>
+  <Step title="Start your app and call it once">
+    The request shows up in Vittas about a second later. When something is missing, the SDK says so once in your terminal, and your app runs as usual.
+  </Step>
+</Steps>
+
+<Tip>
+  uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
+</Tip>
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware, as a class or with `@app.middleware` | Two steps, before the rest and after it. The second one only shows when it took time, failed or called something |
+| Dependencies from `Depends()` | A step with the name of the function or class |
+| `Security()` and everything in `fastapi.security` | A guard |
+| Checking the parameters and the body | A step such as `NewOrder (body)`, when it takes 1 ms or longer or rejects the request |
+| Endpoints | A step with the name of the function |
+| Services that an endpoint gets from `Depends()` | A step for each method, such as `OrderService.create` |
+| `BackgroundTasks` | A step in the request that started them, also after the answer was sent |
+| Waiting for a thread | `wait for a thread`. Functions without `async` share 40 threads, and a slow one lets all others wait |
+| Making the answer | `write response`, when it takes 1 ms or longer |
+| Queries and outgoing requests | A step under whatever called them |
+
+When the input is wrong, the step says which fields and which rules they broke, such as `body.items.*.amount: greater_than`. What the caller sent never leaves your app.
+
+### More than HTTP
+
+| What | What you see |
+| --- | --- |
+| Messages of a WebSocket | A trace for every message that arrives |
+| [Celery](https://docs.celeryq.dev) | A trace for every task. It continues the trace of the request that sent it |
+| Strawberry and Graphene | Every operation is its own route, such as `QUERY Feed`, with a step for each resolver that you wrote |
+| `asyncio.create_task`, threads and executors | A step in the request that started them |
+
+## Show your services
+
+What an endpoint gets from `Depends()` shows up by itself. Mark the other classes and functions that you want to see:
+
+```python
+from vittas import trace
+
+@trace
+class OrderService:  # every public method
+    def create(self, order): ...
+
+@trace
+async def price_of(order): ...  # one function
+
+with trace("render the invoice"):  # a part of a function
+    ...
+```
+
+A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+
+## Correct a layer
+
+FastAPI uses dependencies for everything, so the SDK goes by their name. A name such as `require_user` or `get_current_user` says that it is a guard. When the guess is wrong, say it yourself:
+
+```python
+app = vittas(FastAPI(), layers={"tenant": "guard"})
+```
+
+See [how guards are recognized](/docs/reference/sdk-python#layers).
+
+## Say why something failed
+
+An exception is recorded once, at the step that raised it, with its root cause. When your code catches one and answers by itself, say what went wrong:
+
+```python
+from vittas import record_error
+
+try:
+    await charge(order)
+except PaymentError as error:
+    record_error(error)
+    return JSONResponse({"detail": "Try again later"}, status_code=502)
+```
+
+An answer with a 4xx status means that your app works correctly, so its errors don't count as failures.
+
+## Background jobs
+
+A Celery worker starts the SDK itself, before it makes its app:
+
+```python worker.py
+import vittas
+from celery import Celery
+
+vittas.start(service="shop-worker")
+celery = Celery("shop")
+```
+
+A schedule or another queue is a [job](/docs/sdks/services-and-jobs#background-jobs):
+
+```python
+from vittas import job
+
+@job("nightly report")
+async def send_report(): ...
+```
+
+## With your own OpenTelemetry
+
+An app that already sets up OpenTelemetry keeps its setup. The SDK then only adds its steps to it, and your setup has to send to Vittas and keep every trace. Set yours up before you call `vittas()`. Remove it to let the SDK do all of it, which shows more.
+
+## What it doesn't measure
+
+- **Functions and classes without `@trace`** that don't come from `Depends()`. Python has no place where all of them can be seen without slowing down every call.
+- **A generator with `@trace`**, because it does its work while someone else reads it.
+- **MongoDB, and drivers such as psycopg2 and PyMySQL** when your code calls them itself and not through SQLAlchemy.
+- **gRPC, Kafka and RabbitMQ**, except with [`job`](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request).
+- **`urllib.request`**, and what a WebSocket sends without being asked.
+
+Their time counts for the step that calls them.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `logging`, loguru and structlog work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk-python">
+    Every option, variable and function.
+  </Card>
+</Cards>

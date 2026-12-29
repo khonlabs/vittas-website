@@ -1,0 +1,70 @@
+---
+title: "Check whether a deploy made things worse"
+description: "Compare every deploy with the version before it, by route and by layer, see which errors it brought, and learn what each verdict means."
+---
+
+Most problems start with a deploy. Vittas compares each one with the version before it, route by route, and tells you what got worse. The **Deploys** page lists the last 7 days, and its headline says how many of them did harm.
+
+A deploy is a change of the version that runs. It shows up when a service starts to report [another version](/docs/sdks/versions), or when your CI reports it. Going back to an older version is a deploy too, so you can see whether a rollback helped.
+
+## The list
+
+Each deploy has a result:
+
+| Result | Meaning |
+| --- | --- |
+| Routes that got worse | Some routes got slower or fail more. Open the deploy to see which |
+| New error | An error happened for the first time after this deploy |
+| No impact found | There were enough requests, and nothing got worse |
+| Too few requests | Not enough data to say anything. This doesn't mean that all is well |
+
+Click a deploy to see it in a panel, or open its full page. When your project runs in several [environments](/docs/manage/environments), the list shows the deploys to the one that you chose at the top, and each says where it went, such as `orders-api v2.14.0 on staging`.
+
+## The page of a deploy
+
+<Screenshot
+  name="deploy"
+  height={920}
+  alt="The page of a deploy. Its headline says that POST /orders is failing 20% of requests. A table compares each route before and after, and GET /orders went from 59 ms to 327 ms"
+  caption="A deploy that made two routes worse, and left the others about the same"
+/>
+
+It answers three questions:
+
+1. **Which routes changed?** Each route has its response time and failure rate before and after, and a verdict.
+2. **Where did the time go?** The layer that grew the most, such as the database or your own code.
+3. **Which errors came with it?** Errors that started after this deploy.
+
+The chart shows the response time before and after, with a line at the moment of the deploy.
+
+### Verdicts
+
+| Verdict | Meaning |
+| --- | --- |
+| Failing 12% of requests | The share of failed requests grew, to this number |
+| 3.2× slower | The slowest 5% of its requests take longer than before |
+| 1.5× faster | They take less time |
+| About the same | No change that is certain and big enough to matter |
+| Too quiet to compare | Fewer than about 20 requests on one side |
+
+## How the comparison works
+
+- It takes the **2 hours before and the 2 hours after**, without the first 2 minutes while the new process warms up. Routes with few requests look further, up to 24 hours.
+- It only looks at **the environment the deploy went to**, so a load test on staging doesn't change what you see for production.
+- It splits requests **by the version they really ran on**, so a slow rollout with both versions side by side is compared correctly.
+- It only counts **successful requests for response time**. Failed ones often end early, which would make a broken route look faster.
+- A route that was already slow before the deploy, or got slow long after it, is **not blamed on the deploy**.
+
+What it finds also becomes an [issue](/docs/observe/issues), so you don't have to open this page after every deploy. A fix or a rollback ends that issue by itself once the version that runs now is no longer worse. The exact limits are in [detection rules](/docs/reference/detection).
+
+## See the commit and the changed files
+
+A deploy that Vittas detects shows only its version. When your CI reports it, the page also has the commit message, the author and the files that changed. [Report deploys from your CI](/docs/sdks/versions#report-a-deploy-from-your-ci) takes one step in your pipeline.
+
+## Roll back or fix forward?
+
+Vittas doesn't deploy or roll back anything. To decide:
+
+- **More failures on a route that people need:** roll back first, then read the error.
+- **Slower, but it works:** open the example trace of the issue. A repeated query or a missing index is often a quick fix.
+- **Too few requests:** wait, or send some traffic to the new version yourself.

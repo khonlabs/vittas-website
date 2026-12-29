@@ -1,0 +1,75 @@
+---
+title: "Export and import everything in one file"
+description: "Take a whole Vittas installation with you as one encrypted file, move it to another server, or bring it back later in the same or a newer version."
+---
+
+An export is one encrypted file with everything in your installation. Use it to move to another machine, to keep a copy before an update, or to stop using Vittas for a while and come back later. The person who installed Vittas makes and imports it at **Server settings > Export and import**, in the account menu.
+
+## Export
+
+<Steps>
+  <Step title="Choose a password">
+    It needs at least 10 characters. The file contains your secrets, such as the API keys of your email and AI services, so it always has a password.
+
+    <Warning>
+      Keep the password somewhere safe. Nobody can open the file without it.
+    </Warning>
+  </Step>
+  <Step title="Choose what goes in">
+    Turn off **Include traces, logs and metrics** for a small file with only what people entered and what Vittas concluded.
+  </Step>
+  <Step title="Press Export">
+    Your browser downloads a file such as `vittas-2026-12-28.tar.age`. The server needs no extra space for it. In a measurement, 5.5 million records became a file of 219 MB in 29 seconds.
+  </Step>
+</Steps>
+
+| In the file | Left out |
+| --- | --- |
+| Accounts with their passwords, organizations, members, projects, API keys and settings | Open invitations and public links |
+| Issues, AI explanations, deploys, uptime checks with their results, alert rules, destinations and monthly limits | AI assistants, which everyone connects again |
+| Traces, requests, errors, logs and metrics, unless you turn them off | Sessions, so everyone signs in again |
+
+## Import
+
+<Steps>
+  <Step title="Open the import page">
+    On a new installation, press **Import an export** on the first page, before there is any account. On one that is already in use, open **Server settings > Export and import**.
+  </Step>
+  <Step title="Choose the file and enter its password">
+    Press **See what is inside** to check it first. Then press **Import**.
+  </Step>
+  <Step title="Sign in with your old account">
+    Passwords and API keys are the same as before. Apps that still have their key go on sending as soon as they reach the new address.
+  </Step>
+</Steps>
+
+The installation has to be the same version as the one that made the file, or a newer one. If anything fails on the way, nothing of the import stays.
+
+### Into an installation that is already in use
+
+Nothing that is there changes.
+
+- **An organization or project that is already there is skipped.** Importing the same file twice adds nothing.
+- **People are the same when their email is.** They keep the name and password they have here, and join the organizations from the file.
+- **A project whose address is taken gets the next free one**, such as `shop-2`.
+- **Email and storage settings stay** as they are here.
+
+## Good to know
+
+- **Old data doesn't disappear right away.** [How long data is kept](/docs/self-hosting/storage) counts from the day of the import. The size limit still counts, and takes the oldest days first.
+- **Alert rules watch from the moment of the import.** Nobody gets a message about something from before.
+- **It is all or nothing.** You can't export one organization or project. To hand a project to someone on the same installation, [move it](/docs/manage/projects#move-a-project).
+- **Email settings and AI keys keep working**, because Vittas encrypts them again with the secret of the new installation.
+
+<Accordion title="Open the file without Vittas">
+  It is a tar file, encrypted in the format of [age](https://age-encryption.org). The tables inside are JSON lines, compressed with zstd.
+
+  ```sh
+  age -d vittas-2026-12-28.tar.age | tar x
+  zstd -d postgres/project/00001.jsonl.zst -c
+  ```
+</Accordion>
+
+<Accordion title="The upload stops halfway">
+  The file goes up in parts of 8 MB, and in smaller ones when a proxy refuses that size. An upload that stands still for 10 minutes ends. An export or import also starts over when `web` restarts. In every case, start it again.
+</Accordion>

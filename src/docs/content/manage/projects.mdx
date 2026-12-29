@@ -1,0 +1,80 @@
+---
+title: "Manage projects and API keys"
+description: "Decide what belongs in a project, create and revoke API keys, rename or delete a project, move it to another organization, and try the sample data."
+---
+
+A project holds services that work together, such as an API, its workers and an internal service. They share a set of API keys, so a request that goes through all of them is one trace.
+
+## When to make another project
+
+| Situation | What to do |
+| --- | --- |
+| An API and a worker of the same product | One project |
+| Two products that never call each other | Two projects |
+| Staging and production | One project. Vittas [keeps them apart](/docs/manage/environments) when each says where it runs |
+| Two teams that may not see each other's data | Two [organizations](/docs/manage/members) |
+
+## Create a project
+
+Open the project menu at the top left and choose to create one. You need to be an owner or admin. The steps to [connect an app](/docs/quickstart) follow right after.
+
+## API keys
+
+An API key lets an app send data to one project. It can't read anything. Create and revoke keys on **Settings > API keys** of the project.
+
+- **Use a separate key for each place your apps run**, such as `production`, `staging` and `laptop`. Then you can revoke one without touching the others.
+- **A key is shown once.** Vittas stores only a hash of it, so nobody can look it up later. If you lose it, create a new one.
+- **The list says when a key was last used**, so you can tell which ones are safe to remove.
+
+### Replace a key
+
+<Steps>
+  <Step title="Create a new key">
+    Give it the name of the place that will use it.
+  </Step>
+  <Step title="Put it in your app">
+    Change `x-vittas-key` in `OTEL_EXPORTER_OTLP_HEADERS` and start your app again. **Connect an app** next to the new key shows the whole `.env` file with it.
+  </Step>
+  <Step title="Revoke the old key">
+    It stops working within 30 seconds and can't be used again.
+  </Step>
+</Steps>
+
+Do the same when a key got into a public place, such as a repository. Revoke it first in that case.
+
+## Sample data
+
+**Try the sample data** creates a project called Talad Shop, a shop with a deploy that went wrong. It takes about 15 seconds. Use it to learn the pages before you connect an app, because the button goes away once the organization has data of a real app.
+
+- It is simulated, and no new data comes in. **Sample data** next to its name says so. Click it to create a fresh set or to delete the data.
+- An organization can have one, and you can delete it at any time.
+- It never mixes with your own data, because it is a project of its own.
+
+## Public links
+
+Someone in your organization may have [shared a page in public](/docs/observe/sharing#create-a-public-link). **Settings > General** of the project lists every link that still works under **Public links**, with who created it. Delete one to stop it right away.
+
+## Rename a project
+
+Open **Settings > General** of the project and change its name. Links keep using the old short name, so the ones you have shared still work.
+
+## Move a project
+
+You can hand a project to another organization, such as a client who takes over the app. You need to be an owner or admin of both.
+
+1. Open **Settings > General** of the project and look for **Move to another organization**.
+2. Choose the organization and press **Move project**.
+
+| What | After the move |
+| --- | --- |
+| Data, API keys, issues and links | Go with it, so your apps keep sending without a change |
+| People who are only in the old organization | Lose access right away |
+| Alert rules of this project | Go with it, and send to everyone in the new organization until someone picks other [destinations](/docs/alerts/destinations) |
+| Alert rules for all projects of the old organization | Stop watching it |
+| Past usage | Counts for the new organization |
+
+Sample data can't move.
+
+## Delete a project
+
+On the same page, press **Delete project** and type its name. All of its data is deleted, and this can't be undone. Apps that still send to it are rejected. The space on disk is free after about 10 minutes.

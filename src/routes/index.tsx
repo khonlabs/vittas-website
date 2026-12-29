@@ -7,8 +7,12 @@ import { Install } from '~/sections/install'
 import { Nav } from '~/sections/nav'
 import { Numbers } from '~/sections/numbers'
 import { Requests } from '~/sections/requests'
+import { START } from '~/site'
 
-export const Route = createFileRoute('/')({ component: Page })
+export const Route = createFileRoute('/')({
+  head: () => START,
+  component: Page,
+})
 
 function Page() {
   return (

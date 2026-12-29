@@ -1,0 +1,148 @@
+---
+title: "Python SDK options and functions"
+description: "Every option, environment variable and function of the Vittas SDK for Python: trace, job, headers, record_error, counter, histogram, gauge and more."
+---
+
+The SDK for Python is one package, `vittas`, for [FastAPI](/docs/sdks/fastapi) and [Django](/docs/sdks/django). You need none of the options when your app has the `.env` from the **Connect** page.
+
+## Start the SDK
+
+<Tabs>
+
+```python FastAPI
+from fastapi import FastAPI
+from vittas.fastapi import vittas
+
+app = vittas(FastAPI(), service="shop")
+```
+
+```python Django
+INSTALLED_APPS = [
+    "vittas.django",
+    # Your apps
+]
+
+# Only for what the variables don't say
+VITTAS = {"service": "shop"}
+```
+
+```python Without a web server
+import vittas
+
+vittas.start(service="shop-worker")
+```
+
+</Tabs>
+
+Calling it twice does nothing the second time. While pytest, unittest or the tests of Django run, the SDK stays off.
+
+## Options
+
+An option wins over the variable for the same thing. Logs and metrics are the exception: they are off as soon as one of the two says so.
+
+<Field name="service" type="str">
+  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then the title of the FastAPI app or the name of the Django project, then the name in `pyproject.toml`.
+</Field>
+
+<Field name="endpoint" default="http://localhost:4318" type="str">
+  The address of the receiver. Without it, `OTEL_EXPORTER_OTLP_ENDPOINT`.
+</Field>
+
+<Field name="api_key" type="str">
+  The API key of the project. Without it, `x-vittas-key` in `OTEL_EXPORTER_OTLP_HEADERS`. Without either, the SDK writes one warning and sends nothing.
+</Field>
+
+<Field name="version" type="str">
+  The version that runs. Without it, `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, and then what the SDK [finds by itself](/docs/sdks/versions).
+</Field>
+
+<Field name="environment" type="str">
+  Such as `production`. Without it, `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES`, then `APP_ENV` or `ENVIRONMENT`.
+</Field>
+
+<Field name="layers" type="dict[str, Layer]">
+  Sets the layer of a middleware or a dependency by its name, when the SDK guesses wrong. The layers are `middleware`, `guard`, `pipe`, `handler` and `provider`.
+</Field>
+
+<Field name="logs" default="True" type="bool">
+  `False` sends no logs. The same as `OTEL_LOGS_EXPORTER=none`.
+</Field>
+
+<Field name="metrics" default="True" type="bool">
+  `False` sends no metrics. The same as `OTEL_METRICS_EXPORTER=none`.
+</Field>
+
+The SDK reads the [same variables](/docs/reference/sdk#environment-variables) as the one for TypeScript, from the environment or from `.env` in the folder where your app runs. `OTEL_SDK_DISABLED=true` turns it off.
+
+## Layers
+
+Permissions of Django, REST Framework and Ninja, and everything in `fastapi.security`, are guards. For middleware and other dependencies, the SDK goes by the name.
+
+| Layer | Names |
+| --- | --- |
+| Guard | Contain `auth`, `guard`, `permission`, `jwt`, `csrf`, `acl`, `rbac`, `current_user` or `login_required`, or start with `require`, `ensure`, `verify`, `check`, `is`, `has`, `can`, `only`, `protect` or `restrict`, such as `require_admin` or `RequireAdmin` |
+| Pipe | Contain `valid`, `schema`, `parse` or `sanitiz`, such as `validate_body` |
+| Middleware or your code | All others |
+
+## Functions
+
+All of them come from the package `vittas`, and do nothing while the SDK is off.
+
+### Steps and errors
+
+<Field name="trace" type="decorator">
+  Above a function, shows it as a step. Above a class, shows every public method, such as `OrderService.create`. A generator is not measured. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+</Field>
+
+<Field name="trace(name)" type="for with, or as a decorator">
+  Shows a part of a function as a step, such as `with trace("render the invoice"):`. As a decorator, it gives a function another name.
+</Field>
+
+<Field name="record_error(error)" type="None">
+  Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
+</Field>
+
+### Background work
+
+<Field name="job(name, headers=None)" type="for with, or as a decorator">
+  Runs one background job as a trace of its own. With the headers of a message, it continues the trace of the request that sent it.
+</Field>
+
+<Field name="headers()" type="dict[str, str]">
+  Gives what a message has to carry for that. Empty outside of a request or job.
+</Field>
+
+### Metrics
+
+<Field name="counter(name, *, unit, description)" type="has add(value, attributes)">
+  Counts something that happens.
+</Field>
+
+<Field name="histogram(name, *, unit, description, boundaries)" type="has record(value, attributes)">
+  Measures something whose size matters. `boundaries` are the sizes that it is sorted into, when the usual ones don't fit your numbers.
+</Field>
+
+<Field name="gauge(name, read, *, unit, description, attributes)" type="None">
+  Calls `read` every 30 seconds and sends the number.
+</Field>
+
+### Start and stop
+
+<Field name="start(**options)" type="None">
+  Starts the SDK in a process without FastAPI or Django, such as the worker of a queue. It takes the options above.
+</Field>
+
+<Field name="flush()" type="None">
+  Sends everything that is waiting, which takes at most two seconds. The SDK does it when your app ends.
+</Field>
+
+## Fixed values
+
+| What | Value |
+| --- | --- |
+| Steps and logs are sent | Every second |
+| Metrics are sent | Every 30 seconds |
+| Steps that wait at most | 8,192 |
+| A batch is tried for | About 5 seconds, then dropped |
+| Longest text of a value | 16,384 characters |
+| Longest wait when the app ends | 2 seconds |

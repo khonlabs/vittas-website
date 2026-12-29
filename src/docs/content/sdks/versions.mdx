@@ -1,0 +1,125 @@
+---
+title: "How Vittas knows the version of your app"
+description: "See how the SDK finds the commit or build that runs, how to name a version yourself, and how to report a deploy with its commit from your CI."
+---
+
+Vittas compares requests before and after each deploy, so it has to know when the code is new. With a Vittas SDK this works without any setup. With standard OpenTelemetry, you set the version yourself.
+
+## How the SDK finds it
+
+The SDK takes the first of these that it finds:
+
+1. **The version you set**, with the `version` option or `service.version`.
+2. **The commit that your host deployed.** Coolify, Railway, Render and Heroku tell it to the app.
+3. **The commit of the git checkout** that the app runs from.
+4. **An ID made from your code**, such as `build a1b2c3d`.
+5. **The version in your build file**, such as `package.json`.
+
+The third and fourth only work in a container, or when your app says that it runs in production. Otherwise every change on your own machine would look like a deploy.
+
+What this means in each language:
+
+|  | Commit | ID made from | In production | Build file |
+| --- | --- | --- | --- | --- |
+| TypeScript | Of the git checkout that the app runs from | JavaScript, TypeScript, `package.json` and the lockfile | `NODE_ENV=production` | `package.json` |
+| Python | Of the git checkout | Your `.py` files and the files that name your libraries, such as `uv.lock` | `APP_ENV=production` | `pyproject.toml` |
+| Go | That `go build` wrote into the executable | The executable | `APP_ENV=production` | None |
+| Laravel | Of the git checkout, or the one that Deployer wrote down | Your code, settings, views, migrations and `composer.lock` | `APP_ENV=production` | None |
+| Spring Boot | In `git.properties`, which the [plugins that Spring Boot recommends](https://docs.spring.io/spring-boot/how-to/build.html) write | Your classes and libraries | A profile named `production` or `prod` | `pom.xml` or `build.gradle` |
+
+When a service starts to send data with another version than the one that ran before, Vittas counts that as a [deploy](/docs/observe/deploys). This includes going back to an older version.
+
+## Set it yourself
+
+Set the variable with every deploy, for example to the commit:
+
+```sh
+OTEL_RESOURCE_ATTRIBUTES=service.version=$(git rev-parse --short HEAD)
+```
+
+It works with every OpenTelemetry SDK. To set the environment as well, separate them with a comma:
+
+```sh
+OTEL_RESOURCE_ATTRIBUTES=service.version=v2.14.0,deployment.environment.name=production
+```
+
+A variable is only as good as the last time you changed it. If you may forget it, leave it out and let the SDK find the version.
+
+## Set the environment
+
+The environment, such as `production` or `staging`, says where this copy of your app runs. Vittas then [keeps the places apart](/docs/manage/environments): each has its own numbers, issues and deploys. The SDK takes the first of these that it finds:
+
+|  | In code | In a variable |
+| --- | --- | --- |
+| Everywhere | The option `environment`, or `vittas.environment` in Spring Boot | `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES` |
+| TypeScript |  | `NODE_ENV` |
+| Python |  | `APP_ENV` or `ENVIRONMENT` |
+| Go |  | `APP_ENV` or `GO_ENV` |
+| Laravel |  | `APP_ENV` |
+| Spring Boot |  | The active profile, such as `production` or `staging` |
+
+Without any of them, the app is in the environment `default`.
+
+- **If your staging server also runs with `NODE_ENV=production`**, name the environment yourself. Otherwise both places look like one.
+- **If your services use several languages**, set the same name in each. They read different variables, so one place could show up as two.
+
+## Report a deploy from your CI
+
+A detected deploy shows only its version. When your CI tells Vittas about the deploy, its page also has the commit message, the author and the files that changed, which often points straight at the cause.
+
+Send it before or after the deploy. Vittas adds the details to the deploy with the same service and version, so both have to be exactly what your app reports. Add the `environment` too when the service runs in several.
+
+<Warning>
+  The SDK shortens a commit to 7 characters, as in the example below. If your app reports an ID such as `build a1b2c3d` instead of a commit, set `service.version` in the app to the commit as well. Otherwise one deploy shows up twice.
+</Warning>
+
+Create a secret called `VITTAS_API_KEY` in your CI with an [API key](/docs/manage/projects#api-keys) of the project. Then run this after each deploy. **Settings > Connect** shows it with your address filled in.
+
+<Tabs>
+
+```sh Any CI
+jq -n \
+  --arg version "$(git rev-parse --short=7 HEAD)" \
+  --arg commit "$(git rev-parse HEAD)" \
+  --arg message "$(git log -1 --format=%s)" \
+  --arg author "$(git log -1 --format=%an)" \
+  --arg files "$(git diff --name-only HEAD~1 HEAD | head -n 500)" \
+  '{service: "my-api", $version, $commit, $message, $author, filesChanged: ($files | split("\n"))}' |
+  curl --fail-with-body https://ingest.example.com/v1/deploys -d @- \
+    -H "x-vittas-key: $VITTAS_API_KEY" -H "content-type: application/json"
+```
+
+```yaml GitHub Actions
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 2 # to see which files changed
+- name: Tell Vittas about the deploy
+  env:
+    VITTAS_API_KEY: ${{ secrets.VITTAS_API_KEY }}
+  run: |
+    jq -n \
+      --arg version "$(git rev-parse --short=7 HEAD)" \
+      --arg commit "$(git rev-parse HEAD)" \
+      --arg message "$(git log -1 --format=%s)" \
+      --arg author "$(git log -1 --format=%an)" \
+      --arg files "$(git diff --name-only HEAD~1 HEAD | head -n 500)" \
+      '{service: "my-api", $version, $commit, $message, $author, filesChanged: ($files | split("\n"))}' |
+      curl --fail-with-body https://ingest.example.com/v1/deploys -d @- \
+        -H "x-vittas-key: $VITTAS_API_KEY" -H "content-type: application/json"
+```
+
+</Tabs>
+
+Change `my-api` to the name of your service. A report can name up to 500 files.
+
+The [HTTP API](/docs/reference/http-api#report-a-deploy) lists every field.
+
+## When a deploy does not show up
+
+- **Nothing in the code changed.** The ID covers only what the table above says. A deploy that only changes `.env`, SQL files or other data keeps the version.
+- **The app doesn't say that it runs in production, and it is outside of a container.** Then the version comes from your build file, which rarely changes.
+- **The app is very large.** With more than 20,000 files, and in TypeScript and Python also with more than 100 MB of code, the SDK makes no ID, because your app would have to wait for it.
+- **The code of a TypeScript app is outside of its folder**, such as `../shared/db.ts` without a workspace. Changes there are not seen.
+- **You set the version yourself, and it stayed the same.**
+
+In all of these, set `service.version` with every deploy.

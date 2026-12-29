@@ -1,0 +1,86 @@
+---
+title: "Limits of Vittas and what it doesn't do yet"
+description: "All fixed limits of Vittas in one place, from body sizes and disk space to alerts and uptime checks, and a plain list of what it does not support yet."
+---
+
+This page collects the numbers that are fixed or have a maximum, and what Vittas can't do yet. Check it before you plan around a feature.
+
+## Receiving
+
+| What | Limit |
+| --- | --- |
+| One request to the receiver | 16 MB, and 50,000 items |
+| Age of data | Not older than 7 days, and not more than 1 hour in the future |
+| Data that waits while the database is down | 256 MB. Change it with [`INGEST_MEMORY_MB`](/docs/self-hosting/configuration#data) |
+| Text of a message, a stack trace and a name | 8,192, 32,768 and 256 characters |
+| Length of a request that is measured in one piece | 60 seconds. A longer one is cut into parts |
+| Protocols | OTLP over HTTP, as protobuf or JSON. No gRPC |
+
+In our test, one receiver took 3,000 traces per second with the default settings. Each trace had about 15 steps. The receiver had one processor, and so had ClickHouse.
+
+## Keeping
+
+The person who installed Vittas changes the first three on [**Server settings > Storage**](/docs/self-hosting/storage).
+
+| What | At the start | Limit |
+| --- | --- | --- |
+| Requests, traces, errors and logs | 30 days | 1 to 3,650 days |
+| Metrics, and requests per minute | 90 days | 1 to 3,650 days, at least as long as the requests |
+| Everything together | Half of the disk |  |
+| Results of uptime checks | 7 days | Fixed |
+| Issues with their evidence | Until you delete the project | Fixed |
+
+## In the web app
+
+| What | Limit |
+| --- | --- |
+| Time range | 1 minute to 1 year |
+| Groups in a comparison | 5 lines in the chart, 100 in the table |
+| Metrics on the page | 500 |
+| Lines of a metric | 5 |
+| [Environments](/docs/manage/environments) to choose from | Those with a request in the last 30 days |
+| Paths of health checks | 50 for each project |
+| Name of a project or key | 60 characters |
+| Sample data | 1 set for each organization |
+| Invite link | 7 days |
+| Link to reset a password | 24 hours, works once |
+| [Public link](/docs/observe/sharing) to an issue, an error or a request | 30 days |
+
+## Alerts and uptime
+
+| What | Limit |
+| --- | --- |
+| Window | 15, 30 or 60 minutes |
+| Time for a webhook to answer | 15 seconds |
+| Tries for one message | 30, over more than 2 hours |
+| Errors in one message to a webhook | 50 |
+| Test messages of one person | 30 an hour, 10 of them to the same address |
+| How often an address is checked | Every 1, 5 or 15 minutes |
+| Time for an address to answer | 10 seconds, then one more try after 3 seconds |
+
+## AI
+
+| What | Limit |
+| --- | --- |
+| Explanations at the same time | 3 for each organization |
+| Time for one explanation | 10 minutes |
+| Rows in one answer to an assistant | 50 |
+| Steps of a trace for an assistant | 150 |
+
+## Not supported yet
+
+- **Frontend and mobile apps.** Vittas is for backends.
+- **Alert rules on logs and metrics.** Rules watch requests and errors.
+- **Uptime checks from several places, of the content of a page, or a public status page.** Vittas [calls your addresses](/docs/observe/uptime) from its own server and looks at the status.
+- **`bun:sqlite` and MongoDB in the SDKs.** Their time counts for the step that calls them.
+- **Requests to Spring WebFlux, native images of Java, and messages of Laravel Reverb.** See what the SDKs for [Spring Boot](/docs/sdks/spring-boot#what-it-doesnt-measure) and [Laravel](/docs/sdks/laravel#what-it-doesnt-measure) don't measure.
+- **Echo 4 and Fiber 2.** The SDK for Go works with Echo 5.2 and Fiber 3.6, and later versions of the same major version.
+- **Servers of gRPC**, except in NestJS.
+- **Stack traces of languages other than JavaScript, TypeScript, Python, Go, PHP and Java.** Errors are grouped by type, message and route instead.
+- **Single sign-on.** People sign in with an email and a password.
+- **A public API for reading data.** AI assistants can read over [MCP](/docs/reference/mcp-tools).
+- **More than one copy of the receiver.** An installation runs one of each service.
+
+<Note>
+  The [plan on GitHub](https://github.com/khonlabs/vittas-poc/blob/main/docs/wiki/plan.md) shows what is being worked on.
+</Note>

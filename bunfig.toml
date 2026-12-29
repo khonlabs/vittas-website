@@ -20,7 +20,7 @@ correctness = "error"
 printWidth = 110
 semi = false
 singleQuote = true
-ignorePatterns = ["*.md", "*.gen.ts"]
+ignorePatterns = ["*.md", "*.mdx", "*.gen.ts"]
 
 [fmt.sortImports]
 newlinesBetween = false

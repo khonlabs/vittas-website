@@ -1,0 +1,122 @@
+---
+title: "Trace a Gin app with Vittas"
+description: "Install the Vittas SDK for Gin 1.11 or later with one line after you make the engine, and see middleware, guards, binding, handlers and queries."
+---
+
+The SDK for [Gin](https://gin-gonic.com) 1.11 or later sends every step of your app to Vittas: middleware, guards, binding, handlers, services, database queries and outgoing requests. It also sends logs and metrics. It needs Go 1.26 or later.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Gin**, and copy the `.env` it shows into the folder where your app runs.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver. The first two lines tell Go where the packages are.
+
+    ```sh
+    go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
+    go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
+    go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@v0.11.0
+    ```
+
+    For a Dockerfile, see [the Go SDK](/docs/sdks/go#install).
+  </Step>
+  <Step title="Add one line after you make the engine">
+    ```go main.go
+    package main
+
+    import (
+    	"github.com/gin-gonic/gin"
+    	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+    	"github.com/khonlabs/vittas-poc/sdks/go/vittasgin"
+    )
+
+    func main() {
+    	defer vittas.Flush()
+
+    	r := gin.Default()
+    	vittasgin.Use(r)
+
+    	r.GET("/", func(c *gin.Context) { c.String(200, "Hello") })
+    	r.Run(":3000")
+    }
+    ```
+  </Step>
+  <Step title="Start your app and call it once">
+    The request shows up in Vittas about a second later.
+  </Step>
+</Steps>
+
+<Warning>
+  Call `vittasgin.Use` right after `gin.New()` or `gin.Default()`. Routes that were added before it are not measured, and the SDK says so in your terminal. If you use `otelgin`, remove it, or every request shows twice.
+</Warning>
+
+## What you see
+
+```text
+GET /orders/:id
+  Logger
+  Recovery
+  RequireUser              guard
+  orders.Handler.Get       handler
+    orders.Service.Find    your code
+      SELECT orders        database
+```
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware | Two steps, before `c.Next()` and after it. The second one only shows when it took time, failed or called something |
+| A middleware that checks access | A guard, by its name |
+| Binding, such as `c.ShouldBindJSON()` | A step such as `NewOrder (body)`, when it takes 1 ms or longer or rejects the request. It says which fields were wrong |
+| Handlers | A step with the name of the function |
+| `c.JSON()` and `c.HTML()` | A step when it takes 1 ms or longer |
+| Functions with `vittas.Trace` | A step under the handler that called them |
+
+## Show your services
+
+A `*gin.Context` is a context, so you can give it to your services:
+
+```go
+func (h *Handler) Get(c *gin.Context) {
+	order, err := h.orders.Find(c, c.Param("id"))
+	// ...
+}
+```
+
+Add [`vittas.Trace`](/docs/sdks/go#show-your-services) to the functions that you want to see.
+
+## Say why a handler failed
+
+An error that you give to `c.Error(err)` is recorded by itself. When a handler answers with a 5xx status without it, say why:
+
+```go
+if err != nil {
+	vittas.RecordError(c, err)
+	c.JSON(500, gin.H{"error": "Could not load the order"})
+	return
+}
+```
+
+## Good to know
+
+- Work that goes on after the answer needs a copy of the context, as always in Gin: `vittas.Go(c.Copy(), "send receipt", sendReceipt)`.
+- `c.HandlerNames()` lists the functions of the SDK around yours. `c.HandlerName()` still gives the name of your handler.
+
+## Next steps
+
+<Cards>
+  <Card title="The Go SDK" href="/docs/sdks/go">
+    Services, databases, background work and outgoing requests.
+  </Card>
+
+  <Card title="Every function" href="/docs/reference/sdk-go">
+    All options, functions and packages.
+  </Card>
+</Cards>

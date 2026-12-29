@@ -1,0 +1,101 @@
+---
+title: "Set up email for alerts and accounts"
+description: "Let Vittas send alerts, sign-up codes and password links through Resend, Nightmail, SendGrid, Mailgun, Postmark, Brevo, an SMTP server or an HTTP API."
+---
+
+Vittas sends email through a provider that you choose. The person who installed Vittas sets it up once for the whole installation, and these start to work:
+
+- **Alerts by email**, to everyone in an organization or to one address
+- **Codes for new accounts**, which prove that an [address belongs to the person](/docs/self-hosting/accounts#confirm-email-addresses)
+- **Links for forgotten passwords**, when [`PUBLIC_URL`](/docs/self-hosting/configuration#addresses-and-ports) is set too
+
+[Webhooks](/docs/alerts/webhooks) work without any of this.
+
+## Set it up
+
+<Steps>
+  <Step title="Open Server settings > Email">
+    It is in the account menu. Only the person who installed Vittas sees it.
+  </Step>
+  <Step title="Pick a provider and fill in its fields">
+    The sender has to be an address that your provider has verified.
+  </Step>
+  <Step title="Send a test">
+    **Send a test** sends an email to you, also before you save. If it isn't there, check your spam folder.
+  </Step>
+  <Step title="Save, then use it in a rule">
+    In an [alert rule](/docs/alerts/rules), tick your organization to send to everyone in it. For one address, such as a shared inbox, [add a destination](/docs/alerts/destinations).
+  </Step>
+</Steps>
+
+## Providers
+
+<Tabs>
+  <Tab title="Email services">
+    | Provider | What you enter |
+    | --- | --- |
+    | Resend | API key, sender |
+    | Nightmail | API key, sender |
+    | SendGrid | API key, sender |
+    | Mailgun | API key, sender, sending domain, region (US or EU) |
+    | Postmark | Server API token, sender |
+    | Brevo | API key, sender |
+
+    These work over HTTPS, so they also work at hosts that block outgoing mail ports.
+  </Tab>
+  <Tab title="SMTP server">
+    Use this for Gmail, Amazon SES or a mail server of your own. Enter the server, port, username, password and sender.
+
+    | Port | Encryption |
+    | --- | --- |
+    | `465` | From the start (TLS) |
+    | `587` and others | After connecting (STARTTLS) |
+
+    Most providers use 587. Many cloud hosts block outgoing port 25.
+
+    For **Gmail**, the server is `smtp.gmail.com`. Turn on two-step verification for the account, then create an app password and use it here. Your account password doesn't work.
+  </Tab>
+  <Tab title="Another HTTP API">
+    Use this for any service that takes one POST request with JSON for each email. Enter the address, the headers with your API key, and the body.
+
+    For MailerSend, the address is `https://api.mailersend.com/v1/email`, the header is `Authorization` with the value `Bearer your-api-key`, and the body is this:
+
+    ```json
+    {
+      "from": { "email": "{{from}}" },
+      "to": [{ "email": "{{to}}" }],
+      "subject": "{{subject}}",
+      "text": "{{text}}",
+      "html": "{{html}}"
+    }
+    ```
+
+    Vittas fills in the names in double curly brackets. One more is there, called `id`. It stays the same when an email is sent again, and so does the `Idempotency-Key` header of the request.
+  </Tab>
+</Tabs>
+
+## What an email shows
+
+You can often tell what broke without opening Vittas.
+
+| Alert | What is in the email |
+| --- | --- |
+| Response time, failure rate | A chart with the part above the limit, how many requests were affected, the worst routes, deploys shortly before, and the errors behind the failures |
+| One new error | The message, route, service, version and environment, the lines of your own code, and the deploy it is blamed on |
+| Several new errors | The first five, and how many more there are |
+| Uptime | Since when, how many of the latest checks failed, and deploys shortly before |
+| Back to normal | The same, with how long it lasted |
+
+It loads nothing from the internet, so it looks the same in every mail app. Everyone gets an email of their own and can [turn alert emails off](/docs/manage/account#turn-off-alert-emails).
+
+## Security
+
+- The password, API key and headers are encrypted in the database, and never go back to the page.
+- With a username, the connection to an SMTP server is always encrypted and its certificate is checked.
+- If you change where email is sent, enter the key again. Vittas never sends a saved key to another server.
+
+## When something fails
+
+The page shows the status and the reason that your provider gave, such as a domain that isn't verified. When the reason says that the key was rejected, create a new one at your provider.
+
+**Turn off email** removes the settings. Email alerts, sign-up codes and password links stop in every organization until you set it up again, and webhooks keep working.

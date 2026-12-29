@@ -1,0 +1,283 @@
+---
+title: "Fields of the webhook messages"
+description: "Every field that Vittas sends to your own webhook when an alert fires, ends or a monthly limit gets close, and how it sends a failed message again."
+---
+
+Vittas posts JSON to any [webhook](/docs/alerts/webhooks) that isn't Slack, Discord or Google Chat. There are two kinds of messages, for alerts and for a monthly limit. Look at `event` to tell them apart.
+
+## The request
+
+```http
+POST /your-path
+content-type: application/json
+user-agent: Vittas
+webhook-id: 01a2ae5b-ad4d-71a5-b06e-6f2da6919a08
+```
+
+- Answer with a 2xx status within 15 seconds.
+- `webhook-id` stays the same when a message is sent again. Keep the IDs you have handled, and skip a message you know.
+- Redirects are not followed.
+
+## An alert
+
+```json
+{
+  "text": "Slow requests: Response time above 300 ms\n...",
+  "url": "https://vittas.example.com/requests?project=shop&environment=production&measure=p95",
+  "event": "firing",
+  "test": false,
+  "project": { "slug": "shop", "name": "Shop" },
+  "rule": {
+    "name": "Slow requests",
+    "metric": "p95",
+    "environment": "production",
+    "routeId": null,
+    "route": null,
+    "threshold": 300,
+    "windowMinutes": 15
+  },
+  "incident": { "start": 1798441014369, "end": null, "peak": 512 },
+  "deploys": [
+    {
+      "id": "01a2bb72-9d31-7c1a-8e0b-2f4c5a6d7e80",
+      "service": "shop-api",
+      "environment": "production",
+      "version": "1.4.0",
+      "previousVersion": "1.3.2",
+      "ts": 1798440534369,
+      "message": "Show related products",
+      "author": null
+    }
+  ],
+  "errors": [],
+  "traffic": {
+    "series": [
+      { "ts": 1798441134369, "value": 451 },
+      { "ts": 1798441254369, "value": 512 }
+    ],
+    "requests": 1240,
+    "affected": 132,
+    "routes": [
+      {
+        "id": "1a70d9ef270290f9",
+        "name": "GET /products",
+        "service": "shop-api",
+        "requests": 420,
+        "affected": 118,
+        "value": 812
+      }
+    ]
+  }
+}
+```
+
+Every point in time is in milliseconds since 1970.
+
+<Field name="event" type='"firing" | "recovered"'>
+  `firing` when the value went above the limit, and `recovered` when it is back to normal.
+</Field>
+
+<Field name="test" type="boolean">
+  `true` when someone pressed **Send a test**. The numbers are examples then.
+</Field>
+
+<Field name="text" type="string">
+  The whole message, ready to read.
+</Field>
+
+<Field name="url" type="string | null">
+  The page to open first. `null` when [`PUBLIC_URL`](/docs/self-hosting/configuration) is not set.
+</Field>
+
+<Field name="project" type="object">
+  `slug` is the short name in links, and `name` the one on the screen.
+</Field>
+
+<Field name="rule" type="object">
+  <Accordion title="Fields">
+    <Field name="name" type="string">
+      The name of the rule.
+    </Field>
+
+    <Field name="metric" type='"p95" | "errorRate" | "newError" | "down"'>
+      What it watches: the response time, the failure rate, new errors or uptime.
+    </Field>
+
+    <Field name="threshold" type="number">
+      The limit: milliseconds for `p95`, percent for `errorRate`, a count for `newError`, and always `1` for `down`.
+    </Field>
+
+    <Field name="windowMinutes" type="15 | 30 | 60">
+      How many minutes it looks at. It has no meaning for `down`.
+    </Field>
+
+    <Field name="environment" type="string | null">
+      The [environment](/docs/manage/environments) that it watches. `null` for all of them together, and always for `down`.
+    </Field>
+
+    <Field name="route" type="string | null">
+      Such as `GET /orders`. `null` for all routes.
+    </Field>
+
+    <Field name="routeId" type="string | null">
+      The ID of that route in Vittas.
+    </Field>
+  </Accordion>
+</Field>
+
+<Field name="incident" type="object">
+  `start` and `end`, and `peak`, the worst value so far. `end` is `null` while it fires.
+</Field>
+
+<Field name="deploys" type="object[]">
+  Deploys shortly before the value went above the limit.
+
+  <Accordion title="Fields of a deploy">
+    <Field name="id" type="string">
+      The ID of the deploy in Vittas.
+    </Field>
+
+    <Field name="service" type="string">
+      The service that was deployed.
+    </Field>
+
+    <Field name="environment" type="string">
+      Such as `production`.
+    </Field>
+
+    <Field name="version" type="string">
+      The new version.
+    </Field>
+
+    <Field name="previousVersion" type="string | null">
+      The version that ran before it.
+    </Field>
+
+    <Field name="ts" type="number">
+      When it happened.
+    </Field>
+
+    <Field name="message" type="string | null">
+      What changed, when your CI [reports it](/docs/sdks/versions).
+    </Field>
+
+    <Field name="author" type="string | null">
+      Who made the change, when your CI reports it.
+    </Field>
+  </Accordion>
+</Field>
+
+<Field name="errors" type="object[]">
+  For `newError`, every new error. For `errorRate`, the errors behind the failed requests. The most frequent comes first, and there are at most 50. `text` still says how many there are.
+
+  <Accordion title="Fields of an error">
+    <Field name="fingerprint" type="string">
+      The ID of its [group](/docs/observe/errors#why-different-messages-are-one-error).
+    </Field>
+
+    <Field name="title" type="string">
+      The type and message without the parts that change.
+    </Field>
+
+    <Field name="type" type="string">
+      Such as `TypeError`.
+    </Field>
+
+    <Field name="message" type="string">
+      The message of the latest one.
+    </Field>
+
+    <Field name="service, version, environment" type="string">
+      Where it happened.
+    </Field>
+
+    <Field name="route" type="string | null">
+      The route it happened on. `null` outside a request.
+    </Field>
+
+    <Field name="count" type="number">
+      How many times it happened.
+    </Field>
+
+    <Field name="stack" type="object[]">
+      The lines of its stack trace that are in your own code, starting where it failed. Each has `fn`, `file`, `line` and `inApp`, which is always `true` here.
+    </Field>
+
+    <Field name="suspectDeploy" type="object | null">
+      The deploy that came right before it, when there is one.
+    </Field>
+  </Accordion>
+</Field>
+
+<Field name="traffic" type="object">
+  Only for `p95` and `errorRate`.
+
+  <Accordion title="Fields">
+    <Field name="series" type="object[]">
+      The value over time, each with `ts` and `value`.
+    </Field>
+
+    <Field name="requests" type="number">
+      Requests in the time that the rule looks at.
+    </Field>
+
+    <Field name="affected" type="number">
+      How many of them were slower than the limit, or failed.
+    </Field>
+
+    <Field name="routes" type="object[]">
+      The routes behind it, each with `id`, `name`, `service`, `requests`, `affected` and `value`.
+    </Field>
+  </Accordion>
+</Field>
+
+<Field name="address" type="object">
+  Only for `down`. A rule sends one message for each address.
+
+  <Accordion title="Fields">
+    <Field name="url" type="string">
+      The [address](/docs/observe/uptime) that doesn't answer.
+    </Field>
+
+    <Field name="reason" type="string">
+      Such as `HTTP 503`.
+    </Field>
+
+    <Field name="checks" type="object[]">
+      The latest checks, oldest first, each with `ts` and `up`.
+    </Field>
+  </Accordion>
+</Field>
+
+## A monthly limit
+
+This comes from the [limit of an organization](/docs/manage/usage#set-a-monthly-limit).
+
+```json
+{
+  "text": "...",
+  "url": "https://vittas.example.com/...",
+  "event": "usage",
+  "test": false,
+  "organization": { "id": "...", "name": "Shop team" },
+  "month": "2026-12",
+  "percent": 80,
+  "usedBytes": 16100000000,
+  "limitBytes": 20000000000,
+  "estimatedBytes": 21400000000
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `month` | The month in UTC |
+| `percent` | The share that was reached: 50, 80, 90 or 100 |
+| `usedBytes` | Stored so far this month, before compression |
+| `limitBytes` | The limit |
+| `estimatedBytes` | Expected by the end of the month. `null` before the first full day |
+
+## When your server doesn't answer
+
+Vittas tries again after 10 seconds, then doubles the wait up to 5 minutes, for 30 tries over more than 2 hours. Every try has the same body and the same `webhook-id`. A message that things are back to normal waits until the first message has arrived or failed for good.
+
+In rare cases a message arrives twice, such as when the server of Vittas loses power while it waits for your answer. That is what `webhook-id` is for.

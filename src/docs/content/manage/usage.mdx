@@ -1,0 +1,68 @@
+---
+title: "See how much you store and set a monthly limit"
+description: "See how much each project, service and route stores in a month, what it consists of, where the month will end, and get a message before you reach a limit."
+---
+
+The Usage pages say how much is stored in a month, what it consists of, and where it comes from. Nothing is charged. They help you keep the disk of your server under control.
+
+| Page | Counts | Only there |
+| --- | --- | --- |
+| **Organization settings > Usage** | Every project together | The monthly limit |
+| **Settings > Usage** of a project | One project | Its share of what the organization stored |
+
+Every member can open both.
+
+<Screenshot
+  name="usage"
+  height={1000}
+  alt="The Usage page with the amount stored this month, the number of records, a bar that splits it by kind, and charts for each day and month"
+  caption="Usage of a project in one month"
+/>
+
+## Read the page
+
+- **Stored so far** is what came in this month. **Expected this month** adds the average of the last 7 full days for the time that is left.
+- **What it consists of** splits it by kind.
+- **Where it comes from** splits it by project and service, and **Routes and jobs that store the most** by route. Click a project to open its own page.
+- **Stored each day** shows when it began to grow, such as after a deploy that logs too much.
+
+| Kind | One record is | Stored |
+| --- | --- | --- |
+| Spans | One step of a trace | Only for traces that [sampling](/docs/manage/sampling) kept |
+| Requests, jobs | One request or job that a service received | Always |
+| Logs | One line | Always |
+| Metrics | One value that a process reported | Always |
+| Errors | One error | Always |
+
+Sizes are before compression, and 1 GB is 1,000,000,000 bytes. On your disk it takes several times less, because ClickHouse compresses it. The person who installed Vittas sees [the real size](/docs/self-hosting/storage). Days and months are in UTC, so everyone in a team sees the same month.
+
+Logs, metrics and spans outside of any request have no route. They show as **Outside of requests**.
+
+## Set a monthly limit
+
+A limit is for all projects of the organization together. You need to be an owner or admin, and it is on the Usage page of the organization.
+
+<Steps>
+  <Step title="Press Set a limit">
+    Enter how much all projects should store in a month.
+  </Step>
+  <Step title="Choose when to hear about it">
+    At 50, 80, 90 or 100% of the limit. You get one message for each in a month.
+  </Step>
+  <Step title="Choose where">
+    Tick one or more [destinations](/docs/alerts/destinations). Without any, the limit only shows on the page.
+  </Step>
+</Steps>
+
+<Note>
+  The limit never stops your data. Vittas keeps receiving above it, because you need traces the most when something goes wrong.
+</Note>
+
+## Store less
+
+Try these in order:
+
+1. **Lower the random sample** of the project that stores the most spans. Every failed and slow trace stays. See [sampling](/docs/manage/sampling).
+2. **Write fewer logs** in production, such as from the level info upward.
+3. **Check your metrics** for one that is split by an ID. Each value of it is a line of its own.
+4. **Keep data for fewer days** on [**Server settings > Storage**](/docs/self-hosting/storage). This is for the whole installation.

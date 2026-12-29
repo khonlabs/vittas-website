@@ -1,0 +1,105 @@
+---
+title: "Connect Claude, ChatGPT and other assistants"
+description: "Let Claude, ChatGPT, Claude Code, Codex, Cursor and other MCP apps read your projects in Vittas, choose what they can see, and disconnect them."
+---
+
+Connect your AI assistant to Vittas and ask it why your backend broke. It reads your issues, traces, logs, metrics and deploys through the Model Context Protocol (MCP), and can compare them with the code you have open. It can't change anything.
+
+## What you need
+
+| Assistant | What Vittas needs |
+| --- | --- |
+| Claude Code, Codex, Cursor, VS Code | Nothing when they run on the same machine as Vittas. Otherwise [HTTPS](/docs/self-hosting/https) |
+| Claude, ChatGPT, Grok, Gemini | A domain with [HTTPS](/docs/self-hosting/https) that is open to the internet, because they connect from the servers of their company |
+
+The address is `https://vittas.example.com/mcp`, with your own domain. On the machine that runs Vittas without a domain, it is `http://localhost:4319/mcp`. **My account > AI assistants** shows yours, ready to copy.
+
+## Connect
+
+<Steps>
+  <Step title="Add the address to your assistant">
+    <Tabs>
+      <Tab title="Claude Code">
+        ```sh
+        claude mcp add --transport http vittas https://vittas.example.com/mcp
+        ```
+
+        Start Claude Code and type `/mcp` to sign in. See its [guide](https://code.claude.com/docs/en/mcp).
+      </Tab>
+      <Tab title="Claude">
+        Open **Customize**, then **Connectors**, and choose **Add custom connector**. On a Team or Enterprise plan, an owner adds it once for everyone. See its [guide](https://claude.com/docs/connectors/custom/add-unlisted).
+      </Tab>
+      <Tab title="ChatGPT">
+        Open [chatgpt.com/plugins](https://chatgpt.com/plugins), choose the plus button, then **Add custom MCP server**. Sign in with OAuth when it asks. See its [guide](https://developers.openai.com/api/docs/guides/developer-mode).
+      </Tab>
+      <Tab title="Codex">
+        ```sh
+        codex mcp add vittas --url https://vittas.example.com/mcp
+        codex mcp login vittas
+        ```
+
+        The second command opens your browser to sign in. See its [guide](https://developers.openai.com/codex/mcp).
+      </Tab>
+      <Tab title="Others">
+        - **Cursor, VS Code and other apps**: add a remote MCP server with the address. Any app that can sign in with OAuth works.
+        - **Grok**: open [grok.com/connectors](https://grok.com/connectors), choose **New Connector**, then **Custom**.
+        - **Gemini**: open **Settings**, then **Connected Apps**, and add a custom app. Google only offers this in the US, in English and for personal accounts.
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Sign in to Vittas">
+    Your assistant opens a page of your own Vittas. Check the address before you sign in.
+  </Step>
+  <Step title="Choose what it can read">
+    Tick one or more of your organizations, then allow it. The assistant reads every project in them, and nothing else.
+  </Step>
+  <Step title="Ask your first question">
+    For example: "What is wrong with my shop project in Vittas?"
+  </Step>
+</Steps>
+
+Menus in these apps move, so follow the guide of the app when a step looks different.
+
+<Note>
+  Claude Code was tested with Vittas from start to end. ChatGPT, Grok and Gemini follow the same standard, but nobody has reported connecting them yet. [Tell us](https://github.com/khonlabs/vittas-poc/issues) how it went.
+</Note>
+
+## Questions to try
+
+- What got worse after the last deploy, and which change could have caused it?
+- Why does `POST /orders` fail? Show me the evidence.
+- Which errors on staging are not in production yet?
+- Find the slowest route of the last 24 hours and explain where its time goes.
+- This stack trace is from production. Find the bug in this repository and suggest a fix.
+
+The last one works best in an assistant that has your code open, such as Claude Code.
+
+## What it can read
+
+Issues with their evidence, routes, requests, traces, logs, metrics and deploys. The [MCP tools](/docs/reference/mcp-tools) page lists every tool. It can't read webhook addresses, API keys or settings.
+
+<Warning>
+  What the assistant reads goes to the company behind it. That includes logs, which hold whatever your app wrote. Connect only organizations for which that is fine.
+</Warning>
+
+## Change or disconnect
+
+Open **My account > AI assistants** to see what is connected. You can change which organizations each one reads, or disconnect it. Both work at once.
+
+- An organization that you join later isn't added by itself.
+- When you leave an organization, your assistants lose it too.
+- An assistant that nobody used for 30 days is forgotten, and has to be connected again.
+
+## When it doesn't connect
+
+Open this address from outside of your network, such as on your phone without Wi-Fi:
+
+```text
+https://vittas.example.com/.well-known/oauth-protected-resource/mcp
+```
+
+It has to answer with JSON whose `resource` is exactly the address you entered. If not:
+
+- `PUBLIC_URL` is not set, or differs from your real address.
+- A firewall, a VPN or a login page such as Cloudflare Access is in front of Vittas.
+- The proxy sends only a part of the domain to `web`. It needs `/mcp`, `/.well-known` and `/api`.

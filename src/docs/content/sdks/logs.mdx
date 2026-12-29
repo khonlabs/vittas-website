@@ -1,0 +1,176 @@
+---
+title: "Send your app's logs to Vittas"
+description: "Send what your app writes with console, pino, logging, slog, Laravel, SLF4J or another logger, see it at the step that wrote it, and hide secrets."
+---
+
+The Vittas SDK sends the logs of your app without any setup. A line that was written during a request shows up at the step that wrote it, so you see what your code said right before it failed. Your terminal looks the same as before.
+
+## Loggers that work without setup
+
+| Language | Loggers |
+| --- | --- |
+| TypeScript | `console`, [pino](https://getpino.io) 9.10 or later, and the logger of NestJS. Fastify uses pino |
+| Python | `logging`, [loguru](https://loguru.readthedocs.io) and [structlog](https://www.structlog.org) |
+| Go | `log`, `log/slog`, and the loggers of Echo and Fiber |
+| PHP | `Log`, `logger()` and every channel of Laravel |
+| Java | SLF4J, Logback, Log4j and `java.util.logging` |
+
+- Lines from pino arrive after its own `redact` was applied.
+- The access logs of Python servers, such as uvicorn and gunicorn, aren't sent, because every request is in Vittas already.
+- A line that goes through several loggers, such as NestJS on top of `console`, counts once.
+- `print` in Python, `echo` and `error_log()` in PHP and `System.out` in Java are not logs, so they aren't sent.
+- When you log an error, its stack trace is kept next to the message.
+- What you add to a line becomes its attributes, so these have a `userId` you can read in Vittas:
+
+<Tabs>
+
+```ts pino
+logger.info({ userId: user.id }, 'Order created')
+```
+
+```python logging
+logger.info("Order created", extra={"userId": user.id})
+```
+
+```go log/slog
+slog.InfoContext(ctx, "Order created", "userId", user.ID)
+```
+
+```php Laravel
+Log::info('Order created', ['userId' => $user->id]);
+```
+
+```java SLF4J
+log.atInfo().addKeyValue("userId", user.id()).log("Order created");
+```
+
+</Tabs>
+
+## Other loggers
+
+<Tabs>
+  <Tab title="TypeScript">
+    Other loggers need their own OpenTelemetry transport. It sends through the SDK, so it needs no address or key. For winston:
+
+    ```sh
+    bun add @opentelemetry/winston-transport
+    ```
+
+    ```ts
+    import { OpenTelemetryTransportV3 } from '@opentelemetry/winston-transport'
+    import winston from 'winston'
+
+    const logger = winston.createLogger({
+      transports: [
+        new winston.transports.Console(),
+        new OpenTelemetryTransportV3(),
+      ],
+    })
+    ```
+  </Tab>
+  <Tab title="Go">
+    A `slog` handler that is not the default one needs `vittas.LogHandler`. Loggers that write JSON need `vittas.LogWriter`:
+
+    <Tabs>
+
+    ```go slog
+    logger := slog.New(vittas.LogHandler(slog.NewJSONHandler(os.Stdout, nil)))
+    ```
+
+    ```go zap
+    logger := zap.New(zapcore.NewCore(encoder, zapcore.AddSync(vittas.LogWriter(os.Stdout)), zap.InfoLevel))
+    ```
+
+    ```go zerolog
+    logger := zerolog.New(vittas.LogWriter(os.Stdout))
+    ```
+
+    ```go logrus
+    logrus.SetFormatter(&logrus.JSONFormatter{})
+    logrus.SetOutput(vittas.LogWriter(os.Stderr))
+    ```
+
+    </Tabs>
+  </Tab>
+  <Tab title="Python">
+    A library that hands its lines to `logging` needs nothing. A line is sent once a handler of your app has written it, so what a level or a filter leaves out is not sent either.
+  </Tab>
+  <Tab title="PHP">
+    Every channel in `config/logging.php` works, also your own. Lines that a level leaves out are not sent either.
+  </Tab>
+  <Tab title="Java">
+    A logger that writes through SLF4J, Logback or Log4j needs nothing. Lines that your settings leave out are not sent either.
+  </Tab>
+</Tabs>
+
+## Levels
+
+Logs have six levels: trace, debug, info, warn, error and fatal. `console.log` and `log.Println` count as info. Only what your logger really writes is sent, so a level that is turned off stays off.
+
+## Secrets
+
+A log is sent the way your app wrote it, except for values that are named like a secret. They become `[Redacted]`:
+
+| Your app writes | Vittas gets |
+| --- | --- |
+| `password: hunter2` | `password: [Redacted]` |
+| `Authorization: Bearer abc` | `Authorization: [Redacted]` |
+| `postgres://app:hunter2@db/shop` | `postgres://app:[Redacted]@db/shop` |
+
+This covers names that contain password, secret, token, authorization, cookie, API key, private key or credential, in text and in attributes.
+
+<Warning>
+  The SDK can't recognize other private data, such as a name or an address in a sentence. Don't write to a log what must not leave your app.
+</Warning>
+
+What your logger hides itself is hidden from Vittas as well with `redact` of pino and with `ReplaceAttr` in the `slog.HandlerOptions` of Go. A pattern or a layout of Logback or Log4j doesn't count, and neither does a `slog` handler that you wrote yourself, because the SDK reads a line before they do.
+
+## Send no logs
+
+Turn them off in code or with a variable:
+
+<Tabs>
+
+```ts Elysia
+new Elysia().use(vittas({ logs: false }))
+```
+
+```ts NestJS
+VittasModule.forRoot({ logs: false })
+```
+
+```ts Hono, Express, Fastify, Koa
+vittas(app, { logs: false })
+```
+
+```python FastAPI
+vittas(FastAPI(), logs=False)
+```
+
+```python Django
+VITTAS = {"logs": False}
+```
+
+```go Go
+vittas.Options{WithoutLogs: true}
+```
+
+```php config/vittas.php
+'logs' => false,
+```
+
+```properties Spring Boot
+vittas.logs=false
+```
+
+```sh Variable
+OTEL_LOGS_EXPORTER=none
+```
+
+</Tabs>
+
+Logs are never sampled, so an app that writes a lot also stores a lot. [Usage](/docs/manage/usage) shows how much space they take.
+
+## Read them
+
+See [Logs](/docs/observe/logs) for searching, and [Traces](/docs/observe/traces#logs-of-the-request) for the logs of one request.

@@ -1,0 +1,338 @@
+---
+title: "Trace services and background jobs"
+description: "Show your business code in a trace, and give queue jobs, scheduled jobs, WebSocket messages and GraphQL operations their own trace or route."
+---
+
+A request often spends most of its time in your own services, and some work happens outside of any request. This page shows both in Vittas. In NestJS, Laravel and Spring Boot you can skip most of it, because the SDK finds services and jobs by itself.
+
+## Services
+
+Where no framework creates your services, the SDK can't find them, so you name them once.
+
+<Tabs>
+  <Tab title="TypeScript">
+    In Elysia, Hono, Express, Fastify and Koa, wrap a service in the file that defines it. Import from the package of your framework.
+
+    <Tabs>
+
+    ```ts Object
+    import { traceService } from '@vittas/elysia'
+
+    async function find(id: string) { /* ... */ }
+    async function create(input: NewOrder) { /* ... */ }
+
+    export const orders = traceService({ find, create }, 'orders')
+    ```
+
+    ```ts Class
+    import { traceService } from '@vittas/elysia'
+
+    export class OrderService {
+      async create(input: NewOrder) { /* ... */ }
+    }
+
+    traceService(OrderService)
+    ```
+
+    </Tabs>
+
+    - For a class, static methods are included.
+    - `traceService` returns what you gave it, with the same types.
+    - A frozen object or `import * as orders` can't be changed, so it keeps working but shows no steps. Pass a plain object instead.
+  </Tab>
+  <Tab title="Python">
+    Put `@trace` above a class or a function. Of a class, every public method is measured.
+
+    ```python
+    from vittas import trace
+
+    @trace
+    class OrderService:
+        def create(self, order): ...
+
+    @trace
+    def price_of(order): ...
+
+    with trace("render the invoice"):
+        ...
+    ```
+
+    In FastAPI, services that a function gets from `Depends()` show up without it. A generator is not measured, because it does its work while someone else reads it.
+  </Tab>
+  <Tab title="Go">
+    Add one line at the start of a function:
+
+    ```go
+    func (s *Service) Find(ctx context.Context, id int) (order *Order, err error) {
+    	defer vittas.Trace(&ctx, &err)()
+    	return s.orders.Load(ctx, id)
+    }
+    ```
+
+    A function without a named error gives `nil`: `defer vittas.Trace(&ctx, nil)()`.
+  </Tab>
+  <Tab title="PHP">
+    With [the PHP extension](/docs/sdks/laravel#show-your-services) `opentelemetry`, every public method of a class that Laravel makes for you is measured without setup. Without it, name the work where it matters:
+
+    ```php
+    use Vittas\Laravel\Vittas;
+
+    $total = Vittas::trace('add up the order', fn () => $this->add($order));
+    ```
+  </Tab>
+  <Tab title="Java">
+    Beans of your own packages are measured without setup. For code that is not a method of a bean, or one that a bean calls on itself:
+
+    ```java
+    Invoice invoice = Vittas.trace("render the invoice", () -> renderer.render(order));
+    ```
+  </Tab>
+</Tabs>
+
+Methods show up under the handler that called them, such as `orders.create`. The Normal view counts them as **Your code**. A step that ends within 1 ms, doesn't fail and calls nothing else is left out, so traces stay readable. If one that you added is missing, it was most likely that short.
+
+## Background jobs
+
+A job is work that no caller waits for. It gets a trace of its own, with its own time and errors, and shows up next to requests.
+
+### What shows up by itself
+
+| SDK | Jobs without setup |
+| --- | --- |
+| NestJS | BullMQ, `@Cron`, `@Interval`, `@Timeout`, `@OnEvent`, CQRS, microservice messages, WebSocket messages |
+| Laravel | Jobs, queued listeners, mails and notifications with every driver, the schedule, your own Artisan commands |
+| Spring Boot | `@KafkaListener`, `@RabbitListener`, `@Scheduled`, WebSocket and STOMP messages |
+| FastAPI | Celery, WebSocket messages |
+| Django | Celery, tasks of Django 6, messages of Channels |
+| Elysia | `@elysiajs/cron`, WebSocket messages |
+| Hono, Express, Fastify, Koa, Go | None |
+
+### Everything else
+
+Wrap the function that does the work, and give it a name:
+
+<Tabs>
+
+```ts TypeScript
+import { traceJob } from '@vittas/express' // or the package of your framework
+
+new Worker('receipts', traceJob('receipts', async (job) => {
+  await sendReceipt(job.data.orderId)
+}))
+
+setInterval(traceJob('refresh prices', refreshPrices), 60_000)
+```
+
+```python Python
+from vittas import job
+
+@job("nightly report")
+def send_report(): ...
+```
+
+```go Go
+schedule := cron.New()
+schedule.AddFunc("0 * * * *", func() {
+	vittas.RunJob(context.Background(), vittas.Job{Name: "hourly report"}, sendReport)
+})
+```
+
+```php PHP
+Vittas::job('nightly report', fn () => $this->sendReport());
+```
+
+```java Java
+Vittas.job("nightly report", this::sendReport);
+```
+
+</Tabs>
+
+An error inside it is recorded and then goes on as before.
+
+<Tip>
+  Use one name for each kind of job, such as `receipts`. An ID in the name would make every run a job of its own, and you could not compare them.
+</Tip>
+
+### WebSocket messages
+
+A WebSocket stays open long after its request, so each message is a job. Elysia, NestJS, FastAPI, Channels and Spring Boot do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
+
+<Tabs>
+
+```ts Hono
+app.get('/chat', upgradeWebSocket(() => ({
+  onMessage: traceJob('chat message', (event, ws) => {
+    // ...
+  }),
+})))
+```
+
+```ts Fastify
+app.get('/chat', { websocket: true }, (socket) => {
+  socket.on('message', traceJob('chat message', async (message) => {
+    // ...
+  }))
+})
+```
+
+```go Go
+err := vittas.RunJob(r.Context(), vittas.Job{Name: "chat message"}, func(ctx context.Context) error {
+	return answer(ctx, message)
+})
+```
+
+</Tabs>
+
+## Follow a job back to its request
+
+A job from a queue can continue the trace of the request that asked for it. You then see in one place that an order was created and that its receipt failed a second later.
+
+| Queue | What to do |
+| --- | --- |
+| BullMQ in NestJS | Nothing |
+| BullMQ in Elysia, Hono, Express, Fastify and Koa | Wrap the queue with `traceQueue` |
+| Celery | Nothing |
+| Queues of Laravel, with every driver | Nothing |
+| Kafka and RabbitMQ in Spring Boot | Nothing |
+| Any other queue with headers in Python, Go, PHP and Java | Send the headers of the trace with the message |
+
+<Tabs>
+
+```ts BullMQ
+import { traceJob, traceQueue } from '@vittas/express'
+
+export const receipts = traceQueue(new Queue('receipts'))
+
+new Worker('receipts', traceJob('receipts', handleReceipt))
+```
+
+```python Python
+from vittas import headers, job
+
+queue.send(body, headers=headers())  # where you send a message
+
+with job("receipts", headers=message.headers):  # where you handle it
+    send_receipt(message)
+```
+
+```go Asynq
+client.Enqueue(asynq.NewTaskWithHeaders("receipts", payload, vittas.Headers(ctx)))
+
+mux.Use(func(next asynq.Handler) asynq.Handler {
+	return asynq.HandlerFunc(func(ctx context.Context, task *asynq.Task) error {
+		job := vittas.Job{Name: task.Type(), Headers: task.Headers()}
+		return vittas.RunJob(ctx, job, func(ctx context.Context) error {
+			return next.ProcessTask(ctx, task)
+		})
+	})
+})
+```
+
+```php PHP
+// Where the message is sent
+$broker->publish('receipts', $body, headers: Vittas::headers());
+
+// Where it arrives
+Vittas::job('receipts', fn () => $this->send($message), $message->headers);
+```
+
+```java Java
+// Where the message is sent
+message.setHeaders(Vittas.headers());
+
+// Where it arrives
+Vittas.job("receipts", message.getHeaders(), () -> sendReceipt(message));
+```
+
+</Tabs>
+
+The time and errors of a job count for the job alone, not for the request. A task of Django that runs in another process always has a trace of its own, because Django stores nothing with it that could lead back. A message that waited longer than a minute gets a trace of its own, because a trace with such a gap says little about either end.
+
+## GraphQL
+
+Every GraphQL request has the same URL, so Vittas names it after its operation, such as `QUERY Feed`. Each operation is a route with its own numbers, and each resolver that takes time is a step.
+
+| SDK | What to do |
+| --- | --- |
+| NestJS, Spring for GraphQL | Nothing |
+| Strawberry and Graphene in FastAPI and Django | Nothing |
+| Lighthouse in Laravel | Nothing. Its resolvers show up with [the PHP extension](/docs/sdks/laravel#show-your-services) |
+| Elysia, Hono, Express, Fastify, Koa | `traceGraphQL(schema)` |
+| Go with gqlgen | `server.Use(vittasgqlgen.Tracer{})` |
+
+```ts
+import { traceGraphQL } from '@vittas/express'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+An error of a resolver counts as a failure, although the answer has status 200.
+
+## A worker without a web server
+
+The SDK usually starts with your web app. A process that only runs jobs has none, so start it yourself once, before the first job:
+
+<Tabs>
+
+```ts TypeScript
+import { startVittas, traceJob } from '@vittas/express' // or the package of your framework
+
+startVittas()
+
+new Worker('receipts', traceJob('receipts', handleReceipt))
+```
+
+```python Python
+import vittas
+from celery import Celery
+
+vittas.start(service="shop-worker")  # before you make the app
+celery = Celery("shop")
+```
+
+```go Go
+func main() {
+	vittas.Start()
+	defer vittas.Flush()
+	// ...
+}
+```
+
+</Tabs>
+
+- In NestJS, add `VittasModule.forRoot()` to the module that the worker starts with.
+- A Celery worker of a Django project, the queue workers of Laravel, and Spring Boot without a web server need nothing.
+- `startVittas`, `start` and `Start` take the same options as your web app.
+
+Give the worker its own `OTEL_SERVICE_NAME`, such as `receipts-worker`, so you can tell it apart from the API.
+
+## A script that ends
+
+The SDK sends once a second. In TypeScript, Python, PHP and Java it also sends when the process ends by itself. If your script ends the process, send first:
+
+<Tabs>
+
+```ts TypeScript
+import { flush } from '@vittas/elysia'
+
+await flush()
+process.exit(0)
+```
+
+```python Python
+import os
+import vittas
+
+vittas.flush()
+os._exit(0)
+```
+
+```go Go
+defer vittas.Flush() // at the start of main
+```
+
+</Tabs>
+
+`sys.exit()` in Python ends the process by itself, so it needs no `flush()`.
+
+In TypeScript, after an error or `process.exit(1)`, the SDK sends the last steps and logs without your help, because they usually say why it ended.

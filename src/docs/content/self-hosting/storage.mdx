@@ -1,0 +1,70 @@
+---
+title: "Choose how long data is kept"
+description: "See what takes the space on your disk, choose how many days of requests, logs and metrics Vittas keeps, set a size limit, and estimate your needs."
+---
+
+Vittas deletes old data by itself, so your disk never fills up with it. By default, requests, traces, errors and logs stay for 30 days and metrics for 90, and all of them together take at most half of the disk.
+
+The person who installed Vittas changes this at **Server settings > Storage**, in the account menu. It counts for every organization on the installation, and needs no restart.
+
+<Screenshot
+  name="storage"
+  height={1565}
+  alt="The Storage page with four numbers for the size on the disk, the expected size, how far requests go back and the free space, a table of what takes the space, and the fields for days and the size limit"
+  caption="The Storage page"
+/>
+
+## What you see
+
+| Number | What it says |
+| --- | --- |
+| On the disk now | The size of all telemetry, after compression |
+| Expected | The size it leads to, at the pace of the last 7 full days |
+| Requests go back to | The oldest day that still has requests |
+| Free on the disk | What is left for everything on this machine |
+
+The table below them splits the size into traces, requests and jobs, logs, errors, metrics, and counts per minute.
+
+This is the real size on the disk. The [usage pages](/docs/manage/usage) count the size before compression, so their numbers are several times higher.
+
+## Change it
+
+| Setting | Default | What it covers |
+| --- | --- | --- |
+| Requests, traces, errors and logs | 30 days | Everything you can open and read |
+| Metrics and counts | 90 days | The charts of metrics, and the number of requests per minute behind the charts of routes. At least as long as the requests |
+| Size limit | Half of the disk | All of these together. Choose **My own** to enter a number of GB |
+
+Days can be from 1 to 3,650. Before Vittas saves a change that deletes something, it says how much, and asks you to press **Save and delete**.
+
+<Warning>
+  Deleted data can't come back. [Make an export](/docs/self-hosting/export-and-import) first if you may need it.
+</Warning>
+
+## How deleting works
+
+- **The oldest whole days go first.** Days are in UTC, and the current day always stays.
+- **Above the size limit, every kind of data loses its oldest day** until the rest fits. So requests, logs and metrics all go back equally far.
+- **It takes a few minutes.** Vittas checks every 10 minutes, and the disk is free about 8 minutes after that.
+- **Data from [an import](/docs/self-hosting/export-and-import) counts as new** from the day of the import, however old it is.
+
+These stay forever, because they hardly grow: accounts, projects, issues, alert rules, settings, the usage of each day, and the versions of your services.
+
+## How much disk you need
+
+These sizes were measured with the sample data repeated over 30 days, with 8 steps in each request, after compression.
+
+| One | Takes |
+| --- | --- |
+| Request with its trace | 380 bytes, of which 270 are the trace |
+| Log line | 37 bytes |
+| Value of a metric | 8 bytes |
+
+With the default days, that makes:
+
+| Requests a day | Every trace kept | 10% of the traces kept |
+| --- | --- | --- |
+| 100,000 | 1.4 GB | 0.7 GB |
+| 1,000,000 | 14 GB | 7 GB |
+
+Apps with long queries or many logs take more, so check the page after a week of real traffic. To store less without losing days, [keep fewer normal traces](/docs/manage/sampling). Your numbers stay exact.
