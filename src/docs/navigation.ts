@@ -172,11 +172,14 @@ export const SECTIONS: Section[] = [
 
 export const HOME = 'index'
 
-const pagesOf = ({ groups }: Section) =>
+export const pagesOf = ({ groups }: Section) =>
   groups.flatMap((group) => ('lists' in group ? group.lists.flatMap(({ pages }) => pages) : group.pages))
 export const PAGES = SECTIONS.flatMap(pagesOf)
 
 export const pathOf = (slug: string) => (slug === HOME ? '/docs' : `/docs/${slug}`)
+
+/** The same page as Markdown. */
+export const markdownOf = (slug: string) => `/docs/${slug}.md`
 
 export const firstOf = (section: Section) => pagesOf(section)[0]
 

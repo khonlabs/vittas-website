@@ -8,6 +8,7 @@ import {
   useId,
 } from 'react'
 import { pickTab, usePickedTabs } from '../tab-choice'
+import { Code } from './code'
 
 type Titled = ReactElement<{ title: string; children?: ReactNode }>
 
@@ -30,8 +31,11 @@ export function Tabs({ children }: { children: ReactNode }) {
     event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next].focus()
   }
 
+  // The tabs of commands and code are a part of the block
+  const kind = tabs.every(({ type }) => type === Code) ? 'tabs code-tabs' : 'tabs'
+
   return (
-    <div className="tabs">
+    <div className={kind}>
       <div role="tablist" tabIndex={-1} onKeyDown={move}>
         {titles.map((title, index) => (
           <button

@@ -15,6 +15,7 @@
       "devDependencies": {
         "@mdx-js/rollup": "^3.1.1",
         "@shikijs/rehype": "^4.8.3",
+        "@shikijs/transformers": "^4.8.3",
         "@stefanprobst/rehype-extract-toc": "^3.0.0",
         "@types/bun": "^1.5.0",
         "@types/mdast": "^4.0.4",
@@ -28,8 +29,12 @@
         "rehype-slug": "^6.0.0",
         "remark-frontmatter": "^5.0.0",
         "remark-gfm": "^4.0.1",
+        "remark-mdx": "^3.1.1",
         "remark-mdx-frontmatter": "^6.0.0",
+        "remark-parse": "^11.0.0",
+        "remark-stringify": "^11.0.0",
         "shiki": "^4.8.3",
+        "unified": "^11.0.5",
         "unist-util-visit": "^5.2.0",
         "vite": "^8.4.6",
       },
@@ -249,6 +254,8 @@
     "@shikijs/rehype": ["@shikijs/rehype@4.8.3", "", { "dependencies": { "@shikijs/types": "4.8.3", "@types/hast": "^3.0.5", "hast-util-to-string": "^3.0.1", "shiki": "4.8.3", "unified": "^11.0.5", "unist-util-visit": "^5.2.0" } }, "sha512-HBkTflaxz45mFh153ZCrfTE6lL7cPqI6A+//br8kZ43SvfdVLQBQv/T77wqsM1r7sGtmJwKCQAoCrWDojvgdSA=="],
 
     "@shikijs/themes": ["@shikijs/themes@4.8.3", "", { "dependencies": { "@shikijs/types": "4.8.3" } }, "sha512-ayFNX3UPqrLTDnRh2uXZ3y4lFTUL0fsNOzvRkqtBrxyvYqaCoXNpP5p2uSHVyVw6BL2xbke4Zv1HPIIA4j+LHA=="],
+
+    "@shikijs/transformers": ["@shikijs/transformers@4.8.3", "", { "dependencies": { "@shikijs/core": "4.8.3", "@shikijs/types": "4.8.3" }, "peerDependencies": { "colorjs.io": "^0.6.0 || ^0.7.0" }, "optionalPeers": ["colorjs.io"] }, "sha512-V03nUgg0KuddrHmV3IagWrNx+TUIek2JqyyXPbsCB21YX/QkXU6oAuyMQKi5BGq/B7avFVUZdoETctV6Ter/uw=="],
 
     "@shikijs/types": ["@shikijs/types@4.8.3", "", { "dependencies": { "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5" } }, "sha512-VpkobmbZgIelQbgGlfK/l9F64d671VQTA3OT9yrtyQFGABVEo2B0QJ/kKDnCjGk7CpZWOqBhodAxDP7FGFLM8Q=="],
 

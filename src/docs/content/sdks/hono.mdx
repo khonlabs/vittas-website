@@ -26,10 +26,10 @@ The SDK for [Hono](https://hono.dev) 4 and 5 sends every step of your app to Vit
   </Step>
   <Step title="Wrap your app where you create it">
     ```ts src/index.ts
-    import { vittas } from '@vittas/hono'
+    import { vittas } from '@vittas/hono' // [!code highlight]
     import { Hono } from 'hono'
 
-    const app = vittas(new Hono())
+    const app = vittas(new Hono()) // [!code highlight]
 
     app.get('/', (c) => c.text('Hello'))
 

@@ -26,11 +26,11 @@ The SDK for [Elysia](https://elysiajs.com) v1 sends every step of your app to Vi
   </Step>
   <Step title="Add it before your first route">
     ```ts src/index.ts
-    import { vittas } from '@vittas/elysia'
+    import { vittas } from '@vittas/elysia' // [!code highlight]
     import { Elysia } from 'elysia'
 
     new Elysia()
-      .use(vittas()) // first line, before every route
+      .use(vittas()) // before every route [!code highlight]
       .get('/', () => 'Hello')
       .listen(3000)
     ```

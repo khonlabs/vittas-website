@@ -10,6 +10,8 @@ export const LINKS = {
   github: REPOSITORY,
   evaluation: `${REPOSITORY}/blob/main/docs/wiki/evaluation.md`,
   docs: DOCS,
+  /** The files of the docs, in the editor of GitHub. */
+  docsSource: 'https://github.com/khonlabs/vittas-website/edit/main/src/docs/content',
   quickstart: `${DOCS}/quickstart`,
   installation: `${DOCS}/self-hosting/installation`,
   /** The start of the address of every SDK. */

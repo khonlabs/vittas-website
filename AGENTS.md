@@ -39,6 +39,8 @@ The site is in English. Only the conversation with the project owner is in Thai.
 ## The docs
 
 - They describe the released product. Change them together with the product, and take a picture again when its page changes
+- A comment such as `// [!code highlight]` marks its line in a block of code and isn't shown. Mark the lines that readers add
+- `scripts/write-markdown.ts` writes each page as Markdown too, for AI assistants. A new component needs a case in it
 - Links between pages start with `/docs/`. The text after the language of a code block is its title, and a `Tabs` around titled blocks shows one at a time
 - `title` and `description` of a page are its heading, its first lines, and what search engines show
 

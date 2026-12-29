@@ -3,6 +3,7 @@ import { Accordion, Card, Cards, Note, Step, Steps, Tip, Warning } from './block
 import { Code } from './code'
 import { DocsLink } from './docs-link'
 import { Field } from './field'
+import { H2, H3 } from './heading'
 import { HowItDecides } from './how-it-decides'
 import { LayerExplorer } from './layer-explorer'
 import { SamplingSimulator } from './sampling-simulator'
@@ -13,6 +14,8 @@ import { Tab, Tabs } from './tabs'
 /** What a page can use without importing it. */
 export const components: MDXComponents = {
   a: DocsLink,
+  h2: H2,
+  h3: H3,
   pre: Code,
   table: Table,
   Accordion,

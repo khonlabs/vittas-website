@@ -26,10 +26,10 @@ The SDK for [Fastify](https://fastify.dev) 5 sends every step of your app to Vit
   </Step>
   <Step title="Wrap your app before your first hook, plugin or route">
     ```ts src/index.ts
-    import { vittas } from '@vittas/fastify'
+    import { vittas } from '@vittas/fastify' // [!code highlight]
     import fastify from 'fastify'
 
-    const app = vittas(fastify())
+    const app = vittas(fastify()) // [!code highlight]
 
     app.get('/', async () => 'Hello')
 
