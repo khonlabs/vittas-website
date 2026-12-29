@@ -50,21 +50,24 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
 
     <Tabs>
 
-    ```sh TypeScript
-    # Also nestjs, hono, express, fastify and koa. On Node.js, write npm install
-    bun add http://localhost:4318/sdk/vittas-elysia-0.11.0.tgz
+    <Tab title="TypeScript">
+    The same for `@vittas/nestjs`, `@vittas/hono`, `@vittas/elysia`, `@vittas/fastify` and `@vittas/koa`.
+
+    ```install
+    @vittas/express
     ```
+    </Tab>
 
     ```sh Go
     # Also vittaschi, vittasecho and vittasfiber
     go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
     go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
-    go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@v0.11.0
+    go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@vSDK_VERSION
     ```
 
     ```sh Python
     # Or pip install, or poetry add
-    uv add http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+    uv add http://localhost:4318/sdk/python/vittas-SDK_VERSION-py3-none-any.whl
     ```
 
     ```kotlin Spring Boot
@@ -77,7 +80,7 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     }
 
     dependencies {
-        implementation("io.github.khonlabs:vittas-spring-boot-starter:0.11.0")
+        implementation("io.github.khonlabs:vittas-spring-boot-starter:SDK_VERSION")
     }
     ```
 

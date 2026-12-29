@@ -8,6 +8,7 @@ import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 import { createCssVariablesTheme } from 'shiki/core'
+import { commands } from './commands.ts'
 
 const highlight: RehypeShikiOptions = {
   // The colors are in `docs.css`, because the site has only one
@@ -20,7 +21,7 @@ export const markdown = () => ({
   // Must see the pages before the plugin of React does
   enforce: 'pre' as const,
   ...mdx({
-    remarkPlugins: [remarkGfm, remarkFrontmatter, remarkMdxFrontmatter],
+    remarkPlugins: [remarkGfm, remarkFrontmatter, remarkMdxFrontmatter, commands],
     rehypePlugins: [
       rehypeSlug,
       extractHeadings,

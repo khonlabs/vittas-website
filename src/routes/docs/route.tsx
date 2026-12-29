@@ -2,7 +2,6 @@ import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { BrandMark } from '~/components/brand-mark'
 import { Search } from '~/docs/components/search'
 import { Sidebar, SIDEBAR_ID } from '~/docs/components/sidebar'
-import { TabChoice } from '~/docs/components/tabs'
 import { LINKS } from '~/site'
 import css from '~/docs/docs.css?url'
 
@@ -36,9 +35,7 @@ function DocsLayout() {
       </header>
       <div className="docs-body">
         <Sidebar />
-        <TabChoice>
-          <Outlet />
-        </TabChoice>
+        <Outlet />
       </div>
     </div>
   )
