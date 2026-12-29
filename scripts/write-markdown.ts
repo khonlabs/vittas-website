@@ -87,7 +87,7 @@ const withoutComponents = (tree: Root) =>
       parent.children.splice(index, 1, ...(plain(node) as typeof parent.children))
       return [SKIP, index]
     }
-    if (node.type === 'code') node.value = node.value.replaceAll(/( \/\/)? \[!code [^\]]+\]/g, '')
+    if (node.type === 'code') node.value = node.value.replaceAll(/ *(?:\/\/|#)? *\[!code [^\]]+\]/g, '')
     if (node.type === 'code' && node.meta) {
       const title = strong(node.meta)
       node.meta = null

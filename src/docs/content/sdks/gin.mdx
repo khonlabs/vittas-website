@@ -39,24 +39,126 @@ The SDK for [Gin](https://gin-gonic.com) 1.11 or later sends every step of your 
     )
 
     func main() {
-    	defer vittas.Flush()
+    	defer vittas.Flush() // [!code highlight]
 
     	r := gin.Default()
-    	vittasgin.Use(r)
+    	vittasgin.Use(r) // [!code highlight]
 
     	r.GET("/", func(c *gin.Context) { c.String(200, "Hello") })
     	r.Run(":3000")
     }
     ```
   </Step>
-  <Step title="Start your app and call it once">
-    The request shows up in Vittas about a second later.
+  <Step title="Start your app">
+    ```sh
+    go run .
+    ```
+
+    The SDK reads the `.env` of the folder that you start your app in.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
 <Warning>
   Call `vittasgin.Use` right after `gin.New()` or `gin.Default()`. Routes that were added before it are not measured, and the SDK says so in your terminal. If you use `otelgin`, remove it, or every request shows twice.
 </Warning>
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The wait stands for your database.
+
+```go main.go
+package main
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittasgin"
+)
+
+type Order struct {
+	Item   string  `json:"item" binding:"required"`
+	Amount float64 `json:"amount" binding:"gt=0"`
+}
+
+func requireUser(c *gin.Context) {
+	if c.GetHeader("Authorization") == "" {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Sign in first"})
+	}
+}
+
+func saveOrder(ctx context.Context, order Order) (id string, err error) {
+	defer vittas.Trace(&ctx, &err)() // [!code highlight]
+	time.Sleep(20 * time.Millisecond) // Your database
+	return "ord_1", nil
+}
+
+func createOrder(c *gin.Context) {
+	var order Order
+	if err := c.ShouldBindJSON(&order); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	id, err := saveOrder(c, order)
+	if err != nil {
+		vittas.RecordError(c, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not save the order"})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"id": id, "item": order.Item})
+}
+
+func main() {
+	defer vittas.Flush() // [!code highlight]
+
+	r := gin.Default()
+	vittasgin.Use(r) // [!code highlight]
+
+	r.POST("/orders", requireUser, createOrder)
+	r.Run(":3000")
+}
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders     request     20.7 ms   201
+  Logger         middleware  0.01 ms
+  Recovery       middleware  0.09 ms
+  requireUser    guard       0.03 ms
+  createOrder    handler     20.5 ms
+    saveOrder    provider    20.3 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders        request     0.7 ms    400
+  Logger            middleware  0.01 ms
+  Recovery          middleware  0.05 ms
+  requireUser       guard       0.05 ms
+  createOrder       handler     0.5 ms
+    Order (body)    pipe        0.5 ms    Amount: gt
+```
 
 ## What you see
 
@@ -118,5 +220,9 @@ if err != nil {
 
   <Card title="Every function" href="/docs/reference/sdk-go">
     All options, functions and packages.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 </Cards>

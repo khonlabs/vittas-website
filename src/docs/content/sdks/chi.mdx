@@ -40,17 +40,28 @@ The SDK for [chi](https://go-chi.io) 5.2 or later sends every step of your app t
     )
 
     func main() {
-    	defer vittas.Flush()
+    	defer vittas.Flush() // [!code highlight]
 
-    	r := vittaschi.NewRouter() // instead of chi.NewRouter()
+    	r := vittaschi.NewRouter() // instead of chi.NewRouter() [!code highlight]
 
     	r.Get("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello")) })
     	http.ListenAndServe(":3000", r)
     }
     ```
   </Step>
-  <Step title="Start your app and call it once">
-    The request shows up in Vittas about a second later.
+  <Step title="Start your app">
+    ```sh
+    go run .
+    ```
+
+    The SDK reads the `.env` of the folder that you start your app in.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
@@ -66,6 +77,96 @@ func ordersRouter() chi.Router {
 	r.Get("/{id}", getOrder)
 	return r
 }
+```
+
+## A full example
+
+An endpoint with a guard and a service. The wait stands for your database.
+
+```go main.go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittaschi"
+)
+
+type Order struct {
+	Item   string  `json:"item"`
+	Amount float64 `json:"amount"`
+}
+
+func requireUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			http.Error(w, "Sign in first", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func saveOrder(ctx context.Context, order Order) (id string, err error) {
+	defer vittas.Trace(&ctx, &err)() // [!code highlight]
+	time.Sleep(20 * time.Millisecond) // Your database
+	return "ord_1", nil
+}
+
+func createOrder(w http.ResponseWriter, r *http.Request) {
+	var order Order
+	if err := json.NewDecoder(r.Body).Decode(&order); err != nil || order.Amount <= 0 {
+		http.Error(w, "An order needs an item and an amount", http.StatusBadRequest)
+		return
+	}
+	id, err := saveOrder(r.Context(), order)
+	if err != nil {
+		vittas.RecordError(r.Context(), err)
+		http.Error(w, "Could not save the order", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{"id": id, "item": order.Item})
+}
+
+func main() {
+	defer vittas.Flush() // [!code highlight]
+
+	r := vittaschi.NewRouter() // [!code highlight]
+
+	r.With(requireUser).Post("/orders", createOrder)
+	http.ListenAndServe(":3000", r)
+}
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders     request   20.8 ms   201
+  requireUser    guard     0.01 ms
+  createOrder    handler   20.7 ms
+    saveOrder    provider  20.5 ms
+```
+
+Now leave out the `authorization` header. The answer is 401, and the trace ends at the guard:
+
+```text POST /orders
+POST /orders     request  0.09 ms   401
+  requireUser    guard    0.01 ms
 ```
 
 ## What you see
@@ -115,5 +216,9 @@ order, err := orders.Find(r.Context(), chi.URLParam(r, "id"))
 
   <Card title="Every function" href="/docs/reference/sdk-go">
     All options, functions and packages.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 </Cards>

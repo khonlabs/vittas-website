@@ -49,15 +49,28 @@ The SDK for [Django](https://www.djangoproject.com) 5.2 or later sends every ste
   <Step title="Add it to your settings">
     ```python settings.py
     INSTALLED_APPS = [
-        "vittas.django",
+        "vittas.django",  # [!code highlight]
         # Your apps
     ]
     ```
 
     Put it first. Your code stays as it is.
   </Step>
-  <Step title="Start your app and call it once">
-    The request shows up in Vittas about a second later. When something is missing, the SDK says so once in your terminal, and your app runs as usual.
+  <Step title="Start your app">
+    ```sh
+    python manage.py runserver
+    ```
+
+    With uv or Poetry, put `uv run` or `poetry run` in front.
+  </Step>
+  <Step title="Call it, and look for the request">
+    Call any address of your app, such as:
+
+    ```sh
+    curl http://localhost:8000/orders
+    ```
+
+    Open **Requests** in Vittas. The request is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
@@ -66,6 +79,74 @@ Commands of Django such as `migrate` and `shell`, and the tests of your app, sen
 <Tip>
   uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
 </Tip>
+
+## A full example
+
+A view with a form and a service. The sleep stands for your database.
+
+<Tabs>
+
+```python orders/views.py
+import time
+
+from django import forms
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from vittas import trace
+
+
+class OrderForm(forms.Form):
+    item = forms.CharField()
+    amount = forms.FloatField(min_value=0.01)
+
+
+@trace  # [!code highlight]
+class OrderService:
+    def create(self, order):
+        time.sleep(0.02)  # Your database
+        return {"id": "ord_1", **order}
+
+
+@csrf_exempt  # So that you can call it with curl
+@require_POST
+def create_order(request):
+    form = OrderForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse(form.errors, status=400)
+    return JsonResponse(OrderService().create(form.cleaned_data), status=201)
+```
+
+```python shop/urls.py
+from django.urls import path
+from orders.views import create_order
+
+urlpatterns = [path("orders", create_order)]
+```
+
+</Tabs>
+
+Send it an order:
+
+```sh
+curl http://localhost:8000/orders -d "item=lamp" -d "amount=2"
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders               request   21.9 ms   201
+  create_order             handler   20.7 ms
+    OrderService.create    provider  20.2 ms
+```
+
+Now send `amount=-2`. The answer is 400, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders            request  1.9 ms   400
+  create_order          handler  0.7 ms
+    OrderForm (body)    pipe     0.4 ms   amount: min_value
+```
 
 ## What you see
 
@@ -183,5 +264,9 @@ Their time counts for the step that calls them.
 
   <Card title="All options" href="/docs/reference/sdk-python">
     Every option, variable and function.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 </Cards>
