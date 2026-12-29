@@ -1,7 +1,10 @@
+import { LINKS } from '~/site'
 import { around, pathOf } from '../navigation'
-import { type Heading, usePage } from '../pages'
+import { usePage } from '../pages'
+import { Contents } from './contents'
 import { DocsLink } from './docs-link'
 import { components } from './index'
+import { PageActions } from './page-actions'
 
 export function Article({ slug }: { slug: string }) {
   const { default: Content, frontmatter, headings } = usePage(slug)
@@ -12,8 +15,13 @@ export function Article({ slug }: { slug: string }) {
         <article data-pagefind-body>
           <h1>{frontmatter.title}</h1>
           <p className="summary">{frontmatter.description}</p>
+          <PageActions slug={slug} />
           <Content components={components} />
         </article>
+        <p className="improve">
+          Is something wrong or missing?{' '}
+          <a href={`${LINKS.docsSource}/${slug}.mdx`}>Edit this page on GitHub</a>
+        </p>
         <nav className="around" aria-label="Next pages">
           {previous && (
             <DocsLink href={pathOf(previous.slug)}>
@@ -29,25 +37,7 @@ export function Article({ slug }: { slug: string }) {
           )}
         </nav>
       </main>
-      {headings.length > 0 && (
-        <nav className="contents" aria-label="On this page">
-          <h2>On this page</h2>
-          <Contents headings={headings} />
-        </nav>
-      )}
+      {headings.length > 0 && <Contents headings={headings} />}
     </>
-  )
-}
-
-function Contents({ headings }: { headings: Heading[] }) {
-  return (
-    <ul>
-      {headings.map(({ id, value, depth, children }) => (
-        <li key={id}>
-          <a href={`#${id}`}>{value}</a>
-          {children && depth < 3 && <Contents headings={children} />}
-        </li>
-      ))}
-    </ul>
   )
 }

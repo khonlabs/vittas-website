@@ -27,10 +27,10 @@ The SDK for [NestJS](https://nestjs.com) 11 and 12 sends every step of your app 
   <Step title="Add the module to your root module">
     ```ts src/app.module.ts
     import { Module } from '@nestjs/common'
-    import { VittasModule } from '@vittas/nestjs'
+    import { VittasModule } from '@vittas/nestjs' // [!code highlight]
 
     @Module({
-      imports: [VittasModule.forRoot()],
+      imports: [VittasModule.forRoot()], // [!code highlight]
     })
     export class AppModule {}
     ```

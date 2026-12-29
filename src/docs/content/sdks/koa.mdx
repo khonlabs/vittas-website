@@ -27,10 +27,10 @@ The SDK for [Koa](https://koajs.com) 2.13 and 3 sends every step of your app to 
   <Step title="Wrap your app where you create it">
     ```ts src/index.ts
     import Router from '@koa/router'
-    import { vittas } from '@vittas/koa'
+    import { vittas } from '@vittas/koa' // [!code highlight]
     import Koa from 'koa'
 
-    const app = vittas(new Koa())
+    const app = vittas(new Koa()) // [!code highlight]
     const router = new Router()
 
     router.get('/', (ctx) => {

@@ -7,7 +7,7 @@ export function Code({ title, children, ...props }: ComponentProps<'pre'>) {
   return (
     <figure className="code-block">
       <figcaption>
-        <span>{title}</span>
+        {title && <span>{title}</span>}
         <CopyButton text={() => pre.current!.textContent} />
       </figcaption>
       {/* Long lines scroll sideways, and that has to work with the keyboard too */}

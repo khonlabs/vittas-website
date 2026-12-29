@@ -153,6 +153,10 @@
 .contents a:hover {
   color: var(--ink);
 }
+.contents [aria-current] {
+  color: var(--ink);
+  font-weight: 580;
+}
 .menu-pages [aria-current] {
   color: var(--ink);
   font-weight: 580;
@@ -175,6 +179,34 @@
 }
 .article :is(h2, h3, h4) {
   scroll-margin-top: calc(var(--top) + 1.5rem);
+}
+.to-heading {
+  text-decoration: none;
+}
+.to-heading:hover::after {
+  content: " #";
+  color: var(--gray);
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+}
+.page-actions .copy {
+  color: var(--ink);
+  min-height: 2.25rem;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--rule);
+}
+.page-actions .copy:hover {
+  background: none;
+  border-color: var(--ink);
+}
+.article .improve {
+  margin-top: 3.5rem;
+  color: var(--gray);
 }
 .article h2 {
   margin-top: 3.25rem;
@@ -271,6 +303,32 @@
 .code-block pre {
   padding: 1rem 1.1rem;
 }
+/* A block without a title has no bar, only the button in its corner */
+.code-block {
+  position: relative;
+}
+.code-block figcaption:not(:has(span + .copy)) {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  padding: 0.25rem 0.5rem;
+  background: var(--ink);
+  border: 0;
+}
+.code-block .line:is(.diff, .highlighted) {
+  display: inline-block;
+  min-width: calc(100% + 2.2rem);
+  margin-inline: -1.1rem;
+  padding-inline: 1.1rem;
+  background: #2b2b2b;
+  box-shadow: inset 2px 0 #fff;
+}
+.code-block .line.remove {
+  opacity: 0.6;
+  box-shadow: none;
+  text-decoration: line-through;
+}
 
 .tabs [role="tablist"] {
   display: flex;
@@ -304,9 +362,47 @@
 .article .tab-name + * {
   margin-top: 0;
 }
-/* The tab above it has the same name */
-.tabs [role="tabpanel"] > .code-block figcaption > span {
-  visibility: hidden;
+/* The tabs are the bar of the code below them, which already has its name there */
+.code-tabs {
+  position: relative;
+}
+.code-tabs [role="tablist"] {
+  padding: 0 5rem 0 1.1rem;
+  min-height: 3rem;
+  background: var(--ink);
+  border-color: #333;
+}
+.code-tabs [role="tab"] {
+  color: #a8a5a1;
+  font-size: 0.92rem;
+}
+.code-tabs [role="tab"]:hover {
+  color: #fff;
+}
+.code-tabs [role="tab"][aria-selected="true"] {
+  color: #fff;
+  border-color: #fff;
+}
+.code-tabs [role="tabpanel"],
+.article article .code-tabs .code-block {
+  margin-top: 0;
+}
+@media (scripting: enabled) {
+  .code-tabs .code-block {
+    position: static;
+  }
+  .code-tabs .code-block figcaption {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    padding: 0.2rem 0.5rem;
+    background: var(--ink);
+    border: 0;
+  }
+  .code-tabs .code-block figcaption > span {
+    display: none;
+  }
 }
 @media (scripting: none) {
   .search-open {
@@ -572,7 +668,7 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin-top: 4rem;
+  margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--rule);
 }
