@@ -7,8 +7,8 @@ export function Install() {
       <div className="head">
         <h2>Use our hosted version, or run your own.</h2>
         <p>
-          Vittas is open source under the MIT license. It's still a proof of concept, so expect things to
-          change from one version to the next.
+          Vittas is open source observability for your backend, under the MIT license. It's still a proof of
+          concept, so expect things to change from one version to the next.
         </p>
       </div>
       <div className="ways">

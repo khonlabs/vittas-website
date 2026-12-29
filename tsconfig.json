@@ -10,6 +10,7 @@
     "noUnusedLocals": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "paths": { "~/*": ["./src/*"] }
   },
   "include": ["src", "scripts", "vite.config.ts"]
