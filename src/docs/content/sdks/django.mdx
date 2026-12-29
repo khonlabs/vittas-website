@@ -77,7 +77,7 @@ The SDK for [Django](https://www.djangoproject.com) 5.2 or later sends every ste
 Commands of Django such as `migrate` and `shell`, and the tests of your app, send nothing. `runserver` and your own commands do.
 
 <Tip>
-  uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
+  uWSGI needs `--enable-threads`, as for anything else that runs in the background. A worker that is still busy when it stops can lose up to its last second.
 </Tip>
 
 ## A full example

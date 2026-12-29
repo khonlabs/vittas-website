@@ -5,7 +5,7 @@ description: "Wrap your Flask app in one line and see hooks, guards, views, sche
 
 The SDK for [Flask](https://flask.palletsprojects.com) 3.0 or later sends every step of your app to Vittas: hooks, guards, checking the input, views, services, templates, database queries and outgoing requests. It also sends logs and metrics. It needs Python 3.11 or later.
 
-Blueprints, class-based views, Flask-Login, Flask-WTF, Flask-SQLAlchemy, Flask-RESTful and marshmallow are measured as they are.
+Blueprints, class-based views, Flask-Login, Flask-WTF, Flask-SQLAlchemy, Flask-RESTful, marshmallow, Flask-Sock and Flask-SocketIO are measured as they are.
 
 ## Install
 
@@ -77,7 +77,7 @@ Blueprints, class-based views, Flask-Login, Flask-WTF, Flask-SQLAlchemy, Flask-R
 It works with gunicorn, waitress and uWSGI too. Commands such as `flask db upgrade` and `flask shell` send nothing.
 
 <Tip>
-  uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
+  uWSGI needs `--enable-threads`, as for anything else that runs in the background. A worker that is still busy when it stops can lose up to its last second.
 </Tip>
 
 ## A full example
@@ -169,6 +169,17 @@ The last step is the error handler of the example.
 
 When the input is wrong, the step says which fields broke a rule. The value that the caller sent is not in it.
 
+### WebSockets
+
+A WebSocket stays open long after its request, so each message is a trace of its own:
+
+| What | The name of its trace |
+| --- | --- |
+| A message to a Flask-Sock route | The route, such as `WS /chat/<room> message` |
+| An event of Flask-SocketIO | The namespace and the event, such as `WS /orders add` |
+
+The request that opens a socket of Flask-Sock ends with 101, and closing it is a trace too, such as `WS /chat/<room> close`. The polling requests of Flask-SocketIO are left out.
+
 ## Show your services
 
 Flask has no place that makes your services, so mark the ones that you want to see:
@@ -228,7 +239,8 @@ An answer with a 4xx status means that your app works correctly, so its errors d
 
 - **Functions and classes without `@trace`.** Python has no place where all of them can be seen without slowing down every call.
 - **A generator with `@trace`**, because it does its work while someone else reads it.
-- **WebSockets**, such as those of Flask-Sock and Flask-SocketIO.
+- **WebSockets of other extensions** than Flask-Sock and Flask-SocketIO, and what a WebSocket sends without being asked.
+- **Connexion**, because it takes what it needs from its Flask app before the SDK sees that app.
 - **A WSGI middleware** around `app.wsgi_app`. Its time is in the request.
 - **MongoDB, and drivers such as psycopg2 and `sqlite3`** when your code calls them itself and not through SQLAlchemy.
 - **gRPC, Kafka and RabbitMQ**, except with [`job`](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request).

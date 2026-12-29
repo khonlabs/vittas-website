@@ -115,7 +115,7 @@ A job is work that no caller waits for. It gets a trace of its own, with its own
 | ASP.NET Core | RabbitMQ, MassTransit, Quartz, messages of SignalR |
 | FastAPI | Celery, WebSocket messages |
 | Django | Celery, tasks of Django 6, messages of Channels |
-| Flask | Celery |
+| Flask | Celery, messages of Flask-Sock and Flask-SocketIO |
 | Elysia | `@elysiajs/cron`, WebSocket messages |
 | Express, Hono, Fastify, Koa, Next.js, TanStack Start, Go | None |
 
@@ -171,7 +171,7 @@ An error inside it is recorded and then goes on as before.
 
 ### WebSocket messages
 
-A WebSocket stays open long after its request, so each message is a job. Elysia, NestJS, FastAPI, Channels, Spring Boot and SignalR do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
+A WebSocket stays open long after its request, so each message is a job. Elysia, NestJS, FastAPI, Channels, Flask-Sock, Flask-SocketIO, Spring Boot and SignalR do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
 
 <Tabs>
 

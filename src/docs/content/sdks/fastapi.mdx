@@ -73,7 +73,7 @@ The SDK for [FastAPI](https://fastapi.tiangolo.com) 0.115 or later sends every s
 </Steps>
 
 <Tip>
-  uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
+  uWSGI needs `--enable-threads`, as for anything else that runs in the background. A worker that is still busy when it stops can lose up to its last second.
 </Tip>
 
 ## A full example
