@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 
 const LABELS = { ready: 'Copy', copied: 'Copied', refused: 'Select it to copy' }
 
-export function CopyButton({ text }: { text: string }) {
+type Props = {
+  /** A function when the text is only known on the page. */
+  text: string | (() => string)
+}
+
+export function CopyButton({ text }: Props) {
   const [state, setState] = useState<keyof typeof LABELS>('ready')
   useEffect(() => {
     if (state === 'ready') return
@@ -12,7 +17,7 @@ export function CopyButton({ text }: { text: string }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(typeof text === 'string' ? text : text())
       setState('copied')
     } catch {
       setState('refused')
