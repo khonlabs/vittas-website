@@ -7,7 +7,6 @@ const NOTHING: string[] = []
 let picked = import.meta.env.SSR ? NOTHING : restore()
 const listeners = new Set<() => void>()
 
-// The browser may not let the site store anything. Then the choice lasts for this visit
 function restore(): string[] {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
@@ -19,7 +18,9 @@ function restore(): string[] {
 function store() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(picked))
-  } catch {}
+  } catch {
+    // The browser may not let the site store anything. Then the choice lasts for this visit
+  }
 }
 
 export function pickTab(title: string) {
