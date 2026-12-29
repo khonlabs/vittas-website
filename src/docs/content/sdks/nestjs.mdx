@@ -37,10 +37,135 @@ The SDK for [NestJS](https://nestjs.com) 11 and 12 sends every step of your app 
 
     Put it first in `imports`. Then an error that keeps another module from starting is sent too. If `ConfigModule` loads your `.env`, put `ConfigModule` before it.
   </Step>
-  <Step title="Start your app and call it once">
-    `forRoot()` reads the address and key from the environment. Your controllers and providers stay as they are.
+  <Step title="Start your app">
+    `forRoot()` reads the address and key from `.env`. Bun loads that file by itself, and Node.js with `--env-file`.
+
+    <Tabs>
+
+    ```sh Node.js
+    npx nest build
+    node --env-file=.env dist/main.js
+    ```
+
+    ```sh Bun
+    bun src/main.ts
+    ```
+
+    </Tabs>
+
+    Everything stays as it is in your controllers and providers.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
+
+## A full example
+
+An endpoint with a guard, a validated body and a provider. The wait stands for your database.
+
+```install
+class-validator class-transformer
+```
+
+```ts src/main.ts
+import { setTimeout as wait } from 'node:timers/promises'
+import 'reflect-metadata'
+import {
+  Body,
+  type CanActivate,
+  Controller,
+  type ExecutionContext,
+  Injectable,
+  Module,
+  Post,
+  UnauthorizedException,
+  UseGuards,
+  ValidationPipe,
+} from '@nestjs/common'
+import { NestFactory } from '@nestjs/core'
+import { VittasModule } from '@vittas/nestjs'
+import { IsPositive, IsString } from 'class-validator'
+
+class CreateOrder {
+  @IsString() item!: string
+  @IsPositive() amount!: number
+}
+
+@Injectable()
+class OrdersService {
+  async create(order: CreateOrder) {
+    await wait(20) // Your database
+    return { id: 'ord_1', ...order }
+  }
+}
+
+@Injectable()
+class UserGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const { headers } = context.switchToHttp().getRequest()
+    if (!headers.authorization) throw new UnauthorizedException('Sign in first')
+    return true
+  }
+}
+
+@Controller('orders')
+class OrdersController {
+  constructor(private readonly orders: OrdersService) {}
+
+  @Post()
+  @UseGuards(UserGuard)
+  create(@Body() order: CreateOrder) {
+    return this.orders.create(order)
+  }
+}
+
+@Module({
+  imports: [VittasModule.forRoot()], // [!code highlight]
+  controllers: [OrdersController],
+  providers: [OrdersService],
+})
+class AppModule {}
+
+async function start() {
+  const app = await NestFactory.create(AppModule)
+  app.useGlobalPipes(new ValidationPipe())
+  await app.listen(3000)
+}
+
+void start()
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders                 request    22.3 ms  201
+  UserGuard                  guard      0.05 ms
+  ValidationPipe body        pipe       0.4 ms
+  OrdersController.create    handler    20.5 ms
+    OrdersService.create     provider   20.3 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders                 request    4.2 ms   400
+  UserGuard                  guard      0.1 ms
+  ValidationPipe body        pipe       2.0 ms   body.amount: isPositive
+```
 
 ## What you see
 
@@ -103,6 +228,10 @@ The [SDK reference](/docs/reference/sdk) lists every option.
 
   <Card title="Versions" href="/docs/sdks/versions">
     How a deploy shows up by itself.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk">
+    Every option, variable and function.
   </Card>
 
   <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">

@@ -37,10 +37,99 @@ The SDK for [Elysia](https://elysiajs.com) v1 sends every step of your app to Vi
 
     The SDK only sees the routes that follow it, so put it first.
   </Step>
-  <Step title="Start your app and call it once">
-    `vittas()` reads the address and key from `.env`. Bun loads that file by itself. On Node.js, start your app with `node --env-file=.env`.
+  <Step title="Start your app">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself, and Node.js with `--env-file`.
+
+    <Tabs>
+
+    ```sh Bun
+    bun src/index.ts
+    ```
+
+    ```sh Node.js
+    node --env-file=.env src/index.ts
+    ```
+
+    </Tabs>
+
+    Node.js runs TypeScript by itself from version 22.18. If you build your app first, start the built file in the same way.
+
+    On Node.js, Elysia needs its adapter: `new Elysia({ adapter: node() })` from `@elysiajs/node`.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The wait stands for your database.
+
+```install
+elysia
+```
+
+```ts src/index.ts
+import { setTimeout as wait } from 'node:timers/promises'
+import { traceService, vittas } from '@vittas/elysia'
+import { Elysia, t } from 'elysia'
+
+const Order = t.Object({ item: t.String(), amount: t.Number({ exclusiveMinimum: 0 }) })
+
+const orders = traceService( // [!code highlight]
+  {
+    async create(order: typeof Order.static) {
+      await wait(20) // Your database
+      return { id: 'ord_1', ...order }
+    },
+  },
+  'orders',
+)
+
+new Elysia()
+  .use(vittas()) // [!code highlight]
+  .onBeforeHandle(function requireUser({ headers, status }) {
+    if (!headers.authorization) return status(401, { error: 'Sign in first' })
+  })
+  .post(
+    '/orders',
+    async function createOrder({ body, status }) {
+      return status(201, await orders.create(body))
+    },
+    { body: Order },
+  )
+  .listen(3000)
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders        request    21.0 ms  201
+  validate body     pipe       0.1 ms
+  requireUser       guard      0.03 ms
+  createOrder       handler    20.4 ms
+    orders.create   provider   20.1 ms
+```
+
+Now send `"amount":-2`. The answer is 422, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders        request    4.4 ms   422
+  validate body     pipe       3.6 ms   body.amount: Expected number to be greater than 0
+```
 
 ## What you see
 
@@ -141,6 +230,10 @@ It works with every server that is built on `graphql`, such as Apollo Server and
 
   <Card title="Versions" href="/docs/sdks/versions">
     How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 
   <Card title="All options" href="/docs/reference/sdk">

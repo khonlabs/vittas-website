@@ -43,8 +43,29 @@ The SDK for [Koa](https://koajs.com) 2.13 and 3 sends every step of your app to 
 
     Call `vittas()` before `app.listen()` or `app.callback()`.
   </Step>
-  <Step title="Start your app and call it once">
-    `vittas()` reads the address and key from `.env`. Bun loads that file by itself. On Node.js, start your app with `node --env-file=.env`.
+  <Step title="Start your app">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself, and Node.js with `--env-file`.
+
+    <Tabs>
+
+    ```sh Node.js
+    node --env-file=.env src/index.ts
+    ```
+
+    ```sh Bun
+    bun src/index.ts
+    ```
+
+    </Tabs>
+
+    Node.js runs TypeScript by itself from version 22.18. If you build your app first, start the built file in the same way.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
@@ -53,6 +74,99 @@ The SDK for [Koa](https://koajs.com) 2.13 and 3 sends every step of your app to 
 - Routes and handlers are seen in version 10 or later of `@koa/router` and `koa-router`. With another router, all of it is one step.
 - An app that you add with `koa-mount` is hidden from the app around it. Wrap that one with `vittas()` too.
 - Functions that you join with `koa-compose` yourself are one step, because it doesn't say which ones they are.
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The wait stands for your database.
+
+```install
+koa @koa/router @koa/bodyparser zod
+```
+
+```ts src/index.ts
+import { setTimeout as wait } from 'node:timers/promises'
+import { bodyParser } from '@koa/bodyparser'
+import Router from '@koa/router'
+import { traceService, vittas } from '@vittas/koa'
+import Koa, { type Context, type Next } from 'koa'
+import { z } from 'zod'
+
+const Order = z.object({ item: z.string(), amount: z.number().positive() })
+
+const orders = traceService( // [!code highlight]
+  {
+    async create(order: z.infer<typeof Order>) {
+      await wait(20) // Your database
+      return { id: 'ord_1', ...order }
+    },
+  },
+  'orders',
+)
+
+async function requireUser(ctx: Context, next: Next) {
+  if (!ctx.get('authorization')) ctx.throw(401, 'Sign in first')
+  await next()
+}
+
+async function validateOrder(ctx: Context, next: Next) {
+  ctx.state.order = Order.parse(ctx.request.body)
+  await next()
+}
+
+async function sendError(ctx: Context, next: Next) {
+  try {
+    await next()
+  } catch (error) {
+    if (!(error instanceof z.ZodError)) throw error
+    ctx.status = 400
+    ctx.body = { error: error.name }
+  }
+}
+
+const app = vittas(new Koa()) // [!code highlight]
+const router = new Router()
+
+router.post('/orders', requireUser, validateOrder, async function createOrder(ctx) {
+  ctx.body = await orders.create(ctx.state.order)
+  ctx.status = 201
+})
+
+app.use(sendError)
+app.use(bodyParser())
+app.use(router.routes())
+app.listen(3000)
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders        request    22.6 ms  201
+  sendError         middleware 0.05 ms
+  bodyParser        pipe       0.4 ms
+  requireUser       guard      0.05 ms
+  validateOrder     pipe       0.06 ms
+  createOrder       handler    21.0 ms
+    orders.create   provider   20.7 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders        request    2.8 ms   400
+  sendError         middleware 0.03 ms
+  bodyParser        pipe       0.4 ms
+  requireUser       guard      0.03 ms
+  validateOrder     pipe       0.8 ms   amount: too_small
+```
 
 ## What you see
 
@@ -147,6 +261,10 @@ For this, the validator has to throw its error, and the first function of your a
 
   <Card title="Versions" href="/docs/sdks/versions">
     How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 
   <Card title="All options" href="/docs/reference/sdk">

@@ -36,12 +36,114 @@ The SDK for [Express](https://expressjs.com) 4.17 and 5 sends every step of your
     app.listen(3000)
     ```
   </Step>
-  <Step title="Start your app and call it once">
-    `vittas()` reads the address and key from `.env`. Bun loads that file by itself. On Node.js, start your app with `node --env-file=.env`.
+  <Step title="Start your app">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself, and Node.js with `--env-file`.
+
+    <Tabs>
+
+    ```sh Node.js
+    node --env-file=.env src/index.ts
+    ```
+
+    ```sh Bun
+    bun src/index.ts
+    ```
+
+    </Tabs>
+
+    Node.js runs TypeScript by itself from version 22.18. If you build your app first, start the built file in the same way.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
 Wrap only the app that gets the requests. Routers and other apps that you add to it with `app.use()` are seen by themselves.
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The wait stands for your database.
+
+```install
+express zod
+```
+
+```ts src/index.ts
+import { setTimeout as wait } from 'node:timers/promises'
+import { traceService, vittas } from '@vittas/express'
+import express, { type NextFunction, type Request, type Response } from 'express'
+import { z } from 'zod'
+
+const Order = z.object({ item: z.string(), amount: z.number().positive() })
+
+const orders = traceService( // [!code highlight]
+  {
+    async create(order: z.infer<typeof Order>) {
+      await wait(20) // Your database
+      return { id: 'ord_1', ...order }
+    },
+  },
+  'orders',
+)
+
+function requireUser(req: Request, res: Response, next: NextFunction) {
+  if (!req.get('authorization')) return res.status(401).json({ error: 'Sign in first' })
+  next()
+}
+
+function validateOrder(req: Request, res: Response, next: NextFunction) {
+  req.body = Order.parse(req.body)
+  next()
+}
+
+function sendError(error: Error, req: Request, res: Response, next: NextFunction) {
+  const status = error instanceof z.ZodError ? 400 : 500
+  res.status(status).json({ error: error.name })
+}
+
+const app = vittas(express()) // [!code highlight]
+app.use(express.json())
+
+app.post('/orders', requireUser, validateOrder, async function createOrder(req, res) {
+  res.status(201).json(await orders.create(req.body))
+})
+
+app.use(sendError)
+
+app.listen(3000)
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders        request    22.0 ms  201
+  requireUser       guard      0.04 ms
+  validateOrder     pipe       0.04 ms
+  createOrder       handler    21.1 ms
+    orders.create   provider   20.5 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders        request    2.3 ms   400
+  requireUser       guard      0.03 ms
+  validateOrder     pipe       0.6 ms   amount: too_small
+  sendError         middleware 0.9 ms
+```
 
 ## What you see
 
@@ -146,6 +248,10 @@ For this, the error of the validator has to reach Express. Pass it to `next(erro
 
   <Card title="Versions" href="/docs/sdks/versions">
     How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 
   <Card title="All options" href="/docs/reference/sdk">
