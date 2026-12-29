@@ -30,7 +30,7 @@ Your own Vittas has the packages, so tell Go where they are. Open **Settings > C
 ```sh
 go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
 go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
-go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@v0.11.0
+go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@vSDK_VERSION
 ```
 
 The first line asks your Vittas before the public proxy. The second one tells Go not to look for these packages in the public checksum database. Replace `vittasgin` with the package you need.

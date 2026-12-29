@@ -16,7 +16,8 @@ The site is in English. Only the conversation with the project owner is in Thai.
   - `content` has one MDX file per page, and its path is the end of its address. `images` has the pictures of the product
   - `navigation.ts` is the menu, and the build writes only the pages in it. Lists of frameworks have the same order everywhere on the site
   - `components/index.ts` lists what a page can use without importing it
-  - `markdown.ts` turns the pages into components, and `search-index.ts` reads the index that Pagefind makes from the built pages
+  - `markdown.ts` turns the pages into components, and `commands.ts` writes the commands that are the same on every page. A code block in the language `install` holds names of packages and becomes tabs for npm, pnpm, yarn and bun. `SDK_VERSION` becomes the version in `src/data/sdk.ts`, which has to change with each release of the product
+  - `search-index.ts` reads the index that Pagefind makes from the built pages
 - `scripts/check-links.ts` fails the build when a link leads nowhere
 - `src/data` has the facts that sections show, and `src/site.ts` every address that the site links to and what search engines and link previews are told
 

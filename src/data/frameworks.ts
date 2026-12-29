@@ -1,3 +1,5 @@
+import { SDK_VERSION } from './sdk'
+
 /** The frameworks that have an SDK, with the code from the Connect page of the product. */
 type Framework = {
   /** The end of the address of its guide. */
@@ -119,7 +121,7 @@ app = vittas(FastAPI())`,
         name: 'Spring Boot',
         file: 'build.gradle.kts',
         code: `dependencies {
-    implementation("io.github.khonlabs:vittas-spring-boot-starter:0.11.0")
+    implementation("io.github.khonlabs:vittas-spring-boot-starter:${SDK_VERSION}")
 }
 
 // Your code stays as it is`,

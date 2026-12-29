@@ -28,14 +28,24 @@ Install OpenTelemetry and start your app with one more flag. Your code stays as 
 
 <Tabs>
 
-```sh Bun
-bun add @opentelemetry/api @opentelemetry/auto-instrumentations-node
-bun --preload @opentelemetry/auto-instrumentations-node/register app.js
-```
-
-```sh Node.js
+```sh npm
 npm install @opentelemetry/api @opentelemetry/auto-instrumentations-node
 node --env-file=.env --require @opentelemetry/auto-instrumentations-node/register app.js
+```
+
+```sh pnpm
+pnpm add --allow-build=protobufjs @opentelemetry/api @opentelemetry/auto-instrumentations-node
+node --env-file=.env --require @opentelemetry/auto-instrumentations-node/register app.js
+```
+
+```sh yarn
+yarn add @opentelemetry/core @opentelemetry/api @opentelemetry/auto-instrumentations-node
+yarn node --env-file=.env --require @opentelemetry/auto-instrumentations-node/register app.js
+```
+
+```sh bun
+bun add @opentelemetry/api @opentelemetry/auto-instrumentations-node
+bun --preload @opentelemetry/auto-instrumentations-node/register app.js
 ```
 
 </Tabs>
