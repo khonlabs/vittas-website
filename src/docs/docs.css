@@ -256,8 +256,14 @@
 .tabs .tab-name {
   display: none;
 }
+.tabs [role="tabpanel"] {
+  margin-top: 1.15rem;
+}
+.article .tab-name + * {
+  margin-top: 0;
+}
 /* The tab above it has the same name */
-.tabs [role="tabpanel"] > .code-block figcaption span {
+.tabs [role="tabpanel"] > .code-block figcaption > span {
   visibility: hidden;
 }
 @media (scripting: none) {
