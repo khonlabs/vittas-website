@@ -1,4 +1,5 @@
 import type { MDXContent } from 'mdx/types'
+import { use } from 'react'
 
 export type Heading = { value: string; depth: number; id?: string; children?: Heading[] }
 
@@ -10,13 +11,22 @@ type Page = {
 }
 
 const files = import.meta.glob<Page>('./content/**/*.mdx')
-const loaded = new Map<string, Promise<Page>>()
+const loading = new Map<string, Promise<Page>>()
+const loaded = new Map<string, Page>()
 
-/** Returns the same promise every time, so a component can wait for it with `use`. */
 export function loadPage(slug: string) {
-  const known = loaded.get(slug)
+  const known = loading.get(slug)
   if (known) return known
-  const page = files[`./content/${slug}.mdx`]?.()
-  if (page) loaded.set(slug, page)
+  const page = files[`./content/${slug}.mdx`]?.().then((page) => {
+    loaded.set(slug, page)
+    return page
+  })
+  if (page) loading.set(slug, page)
   return page
 }
+
+/**
+ * The page that the route has loaded. Only the first one of a visit can still be on its way, because it came as HTML.
+ * The others have to be there at once, or the router looks for the heading in the address before it exists.
+ */
+export const usePage = (slug: string) => loaded.get(slug) ?? use(loadPage(slug)!)

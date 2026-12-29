@@ -1,6 +1,6 @@
 # Vittas website
 
-The public website of [Vittas](https://github.com/khonlabs/vittas-poc), live at [vittas.dev](https://vittas.dev). One page, built with TanStack Start into plain files. The product itself lives in the other repository. What is merged into `main` goes live by itself.
+The public website of [Vittas](https://github.com/khonlabs/vittas-poc), live at [vittas.dev](https://vittas.dev). One page that opens with a film, and the docs at `/docs`, built with TanStack Start into plain files. The product itself lives in the other repository. What is merged into `main` goes live by itself.
 
 The site is in English. Only the conversation with the project owner is in Thai.
 
@@ -12,6 +12,12 @@ The site is in English. Only the conversation with the project owner is in Thai.
   - `world.ts` places every bar, `film.ts` and `shaders.ts` draw them
   - `stage.ts` runs the film with the scroll and shows the texts at their moment
   - `river.ts` is the traffic in the section where people pick a request
+- `src/docs` is the docs
+  - `content` has one MDX file per page, and its path is the end of its address. `images` has the pictures of the product
+  - `navigation.ts` is the menu, and the build writes only the pages in it
+  - `components/index.ts` lists what a page can use without importing it
+  - `markdown.ts` turns the pages into components, and `search-index.ts` reads the index that Pagefind makes from the built pages
+- `scripts/check-links.ts` fails the build when a link leads nowhere
 - `src/data` has the facts that sections show, and `src/site.ts` every address that the site links to and what search engines and link previews are told
 
 ## The film
@@ -29,9 +35,15 @@ The site is in English. Only the conversation with the project owner is in Thai.
 - Only show what is released. Check the product's releases before adding a framework or a feature
 - The code for each framework is the same as on the Connect page of the product
 
+## The docs
+
+- They describe the released product. Change them together with the product, and take a picture again when its page changes
+- Links between pages start with `/docs/`. The text after the language of a code block is its title, and a `Tabs` around titled blocks shows one at a time
+- `title` and `description` of a page are its heading, its first lines, and what search engines show
+
 ## How it looks
 
-- Square and monotone, dark in the film and white below it. Red is only for what broke
+- Square and monotone, dark in the film, and white below it and in the docs. Red is only for what broke
 - Hubot Sans for everything, JetBrains Mono for code. Zeros come from `src/fonts/plain-zero.woff2`, because the zero of Hubot Sans has a bar through it
 - One solid button per screen
 

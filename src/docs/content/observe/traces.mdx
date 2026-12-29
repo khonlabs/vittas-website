@@ -1,0 +1,85 @@
+---
+title: "Read a trace to see what one request did"
+description: "Open a trace in Vittas to see every step of a request on a timeline, what went wrong, where the time went, and the logs that were written on the way."
+---
+
+A trace is one request with every step it caused, across all of your services. Open one from an issue, an error, a log, the slowest requests of a route, or the **Requests** page. You can also paste a trace ID into the [search](/docs/manage/account#search).
+
+<Screenshot
+  name="trace"
+  height={1500}
+  alt="A trace of GET /orders. The top says that the same query ran 23 times and took 85% of the request. Below are a bar with the time of each layer, and a timeline with every step"
+  caption="A request that took 243 ms, because one query ran 23 times"
+/>
+
+## What went wrong
+
+The top of the page says what Vittas noticed about this request, so you don't have to hunt for it:
+
+| Finding | What it means |
+| --- | --- |
+| The type of an error | A step threw it. Jump to that step, or open the [error](/docs/observe/errors) to see how often it happens |
+| The same query ran 12 times | One step ran it again and again. Vittas shows how to fetch everything with one query |
+| One step takes 80% of the time | Start there when you want to make the request faster |
+| Ran on `orders-api v2.14.0` | The version, with a link to compare it with the one before |
+
+## Where the time goes
+
+A bar splits the request into the framework, your code, the database and other services. Click a part to highlight its steps on the timeline. The Advanced view shows all [nine layers](/docs/concepts#layers).
+
+## The timeline
+
+Each row is a step, named as in your code. Its bar shows when it started and how long it took, and steps inside it are indented.
+
+- **A long bar with little inside it** is slow by itself, such as a heavy calculation.
+- **Many short bars in a row** are work that could run at once, or a query in a loop.
+- **A gap before a query** can be a wait for a free database connection.
+
+The Normal view leaves out quick steps of the framework and says how many. Press **Show every step** to see them. A step that failed or was slow is never left out.
+
+The Advanced view shows every step and adds:
+
+- Zoom, for traces with hundreds of steps
+- A small picture of the whole request, to find your way
+- **Without adapter**, which shows the same request the way standard OpenTelemetry would
+
+## The details of a step
+
+Click a step to see more about it:
+
+| Detail | Meaning |
+| --- | --- |
+| Starts at | Time since the request started |
+| Total time | From the start to the end of the step |
+| Own time | Without the steps inside it |
+| SQL | The query, without its values |
+| Error | Type, message and stack trace |
+| Logs of this step | What your code wrote while it ran |
+
+In the Advanced view you also see every attribute that was sent with it.
+
+## Logs of the request
+
+Below the timeline are the logs that were written during this request, with the time since it started. They come from all services that the request went through. See [how logs get here](/docs/sdks/logs).
+
+## What your code measured
+
+**Measured in this request** lists the [metrics of your app](/docs/sdks/metrics) that this request added to, such as `orders.created`, with the value and the step that did it. It needs an SDK from version 0.8.0.
+
+## How the process was doing
+
+**The process at that time** shows the memory, processor use, event loop delay and connections of every process that handled the request, next to what is usual for that service. A value that is at least twice as high as usual stands out.
+
+Look here when a request was slow and no step explains it. The process may have been busy with something else, or waiting for a free database connection.
+
+## Work that continues after the answer
+
+A job from a queue belongs to the trace of the request that added it, when your SDK [passes the trace on](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request). Its time and errors count for the job alone, so the request doesn't look slower than it was.
+
+## Send it to someone
+
+Press **Share** to copy a link for your team, to copy the request as Markdown, or to create a public link that opens without an account. See [Sharing](/docs/observe/sharing).
+
+## Only a summary of this request was kept
+
+Then its steps were not kept by the [sampling settings](/docs/manage/sampling) of the project, or they have expired. The time, status and version of the request are still there. By default, every trace is kept for [30 days](/docs/self-hosting/storage).

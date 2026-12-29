@@ -1,0 +1,88 @@
+---
+title: "Let AI explain the cause of an issue"
+description: "Connect Claude, OpenAI, Gemini or your own model, ask why an issue happened, and see what is sent, what is checked, and where AI can still be wrong."
+---
+
+On the page of an issue or error, AI can suggest the likely cause from the evidence that Vittas measured. Every claim links to the evidence behind it, so you can check it. This is optional, and everything else works without AI.
+
+To ask Claude or ChatGPT your own questions about your backend instead, see [AI assistants](/docs/ai/assistants).
+
+## Connect a provider
+
+Each organization brings its own API key. You need to be an owner or admin.
+
+<Steps>
+  <Step title="Open Organization settings > AI">
+    It is in the project menu, at the top left. Choose a provider.
+  </Step>
+  <Step title="Paste your API key">
+    <Tabs>
+      <Tab title="Claude">
+        Create a key in the [Claude Console](https://platform.claude.com/settings/keys). The suggested model works only for accounts that let Anthropic keep data for 30 days. If yours has zero retention, enter `claude-opus-5-5` as the model.
+      </Tab>
+      <Tab title="OpenAI">
+        Create a key on the [OpenAI platform](https://platform.openai.com/api-keys).
+      </Tab>
+      <Tab title="Gemini">
+        Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
+      </Tab>
+      <Tab title="Your own model">
+        Any server with an API like OpenAI's works, such as Ollama or vLLM. Then nothing leaves your network. A model inside the network of Vittas works for organizations of the person who installed it, and everyone else needs a public address.
+
+        For Ollama on the same machine, the server address is `http://host.docker.internal:11434/v1`, and the model is one that you have installed. On Linux, start Ollama with `OLLAMA_HOST=0.0.0.0`, and block port 11434 from the internet.
+
+        Small models explain in less depth than large ones. Without a GPU, one explanation can take several minutes.
+      </Tab>
+    </Tabs>
+
+    Vittas suggests a model. You can enter another one of the same provider.
+  </Step>
+  <Step title="Press Test and save">
+    Vittas makes a real call first, so a wrong key or model shows right away.
+  </Step>
+</Steps>
+
+## Ask for an explanation
+
+Open an issue and press **Explain this issue**. You can leave the page while it works. You get:
+
+- A **summary** of the likely cause
+- **Why it happens**, as claims that each link to their evidence
+- **What to do next**
+- **What the evidence can't tell**, so you know what is still open
+
+When new evidence comes in later, the page says so, and you can ask again. Owners and admins can ask. Members can read the answers.
+
+## What is sent
+
+Nothing is sent until someone asks, and then only the evidence of that one issue.
+
+| Sent | Not sent |
+| --- | --- |
+| Names of routes, services, files and functions | Whole traces |
+| Measurements | Your source code |
+| Queries without their values | Values in queries |
+| Error messages, without emails, IPs, IDs, phone and card numbers | API keys of your projects |
+| Commit messages and names of changed files | The name of who deployed |
+
+<Warning>
+  A name that your app writes into an error message, such as the name of a person, is sent as part of the message. Vittas can't recognize it.
+</Warning>
+
+## How the answer is checked
+
+AI models sometimes invent things. Before you see an answer, ordinary code goes through it, and not another AI:
+
+- Every claim has to name the evidence it comes from, and that evidence has to exist.
+- Every number and name in a claim has to be in that evidence. A number that is written as a word fails too, because it can't be compared.
+- What fails is left out. If nothing is left, Vittas asks the model once more, and then says that it couldn't explain the issue.
+
+This catches wrong numbers and names. It can't catch a wrong conclusion from right numbers, so open the evidence before you change anything.
+
+<Note>
+  The checks were measured with a small model on 15 issues. Large models have not been measured yet.
+</Note>
+
+## Disconnect
+
+Press **Disconnect** on **Organization settings > AI**. Explanations that were already written stay readable.

@@ -12,6 +12,7 @@ export const LINKS = {
   docs: DOCS,
   quickstart: `${DOCS}/quickstart`,
   installation: `${DOCS}/self-hosting/installation`,
+  /** The start of the address of every SDK. */
   sdks: `${DOCS}/sdks`,
   assistants: `${DOCS}/ai/assistants`,
 }

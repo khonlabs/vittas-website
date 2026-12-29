@@ -1,0 +1,76 @@
+---
+title: "Install Vittas on Dokploy or Coolify"
+description: "Deploy Vittas from Dokploy, Coolify or another hosting panel: paste the Compose file, set two addresses, add two domains with HTTPS, and update it."
+---
+
+A hosting panel already has a proxy that handles HTTPS. You paste the Compose file of Vittas and tell the panel where to send two domains. Point both domains at your server first. This page uses `vittas.example.com` and `ingest.example.com`.
+
+<Steps>
+  <Step title="Create a Docker Compose service">
+    Paste the [docker-compose.yml of the latest release](https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml) into it.
+  </Step>
+  <Step title="Close the plain ports">
+    The web app also listens on port 4319 of the server, and the receiver on 4318. To make the domains the only way in, delete the two lines that start with `ports:` before you deploy.
+  </Step>
+  <Step title="Set the addresses">
+    Add these to the environment variables of the service.
+
+    ```sh
+    PUBLIC_URL=https://vittas.example.com
+    PUBLIC_INGEST_URL=https://ingest.example.com
+    ```
+  </Step>
+  <Step title="Add both domains with HTTPS">
+    <Tabs>
+      <Tab title="Dokploy">
+        Add two domains to the service and turn on HTTPS for both.
+
+        | Host | Service name | Container port |
+        | --- | --- | --- |
+        | `vittas.example.com` | `web` | `3000` |
+        | `ingest.example.com` | `ingest` | `4318` |
+      </Tab>
+      <Tab title="Coolify">
+        The container port goes at the end of the domain.
+
+        | Service | Domain |
+        | --- | --- |
+        | `web` | `https://vittas.example.com:3000` |
+        | `ingest` | `https://ingest.example.com:4318` |
+      </Tab>
+      <Tab title="Another panel">
+        Send each domain to its service and container port.
+
+        | Domain | Service | Container port |
+        | --- | --- | --- |
+        | `vittas.example.com` | `web` | `3000` |
+        | `ingest.example.com` | `ingest` | `4318` |
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Deploy and create your account">
+    Deploy, open your web domain, and create your account right away. The first person to do so manages the whole installation.
+
+    Anyone who can open the domain can sign up after that. They never see your organizations. To let in only people with an invite link, set `ALLOW_SIGN_UP=false`. See [accounts](/docs/self-hosting/accounts).
+  </Step>
+</Steps>
+
+## Update
+
+Read what changed in the [releases](https://github.com/khonlabs/vittas-poc/releases), then paste the file of the new release over the old one and deploy again. Remember to delete the two `ports:` lines again if you did so before. Your data stays, because it lives in Docker volumes.
+
+<Accordion title="When the panel deploys from the GitHub repository">
+  It then runs the image tagged `latest`, and a new deploy does not download that image again by itself. In Dokploy, turn on **Pull latest images on deploy** in the settings of the service.
+</Accordion>
+
+## Trace the other apps on the same panel
+
+Set the three variables from the Connect page in the environment of each app, with your ingest domain as the address.
+
+```sh
+OTEL_SERVICE_NAME=my-api
+OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.example.com
+OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+```
+
+On Coolify, the SDK reads the commit that was deployed, so every deploy shows up in Vittas with its commit. On Dokploy, it makes a version from the files of your app. See [versions](/docs/sdks/versions).

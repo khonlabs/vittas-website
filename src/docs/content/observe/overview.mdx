@@ -1,0 +1,63 @@
+---
+title: "See how your backend is doing at a glance"
+description: "Read the Overview page of Vittas: the headline, four numbers with their trend, the open issues that need attention, and the map of your services."
+---
+
+The **Overview** is the first page you see in a project. It answers one question: is anything wrong right now? Start here, and follow the links to the details.
+
+<Screenshot
+  name="overview"
+  height={1000}
+  alt="The Overview page with a headline, four numbers with charts, and the issues that need attention, grouped by deploy"
+  caption="The Overview of the sample shop"
+/>
+
+## Read the page from top to bottom
+
+<Steps>
+  <Step title="The headline">
+    One sentence says what matters most: an address that [doesn't answer](/docs/observe/uptime), an alert that is firing, or a route that fails more often or got slower since the last deploy. When nothing is wrong, it says so.
+  </Step>
+  <Step title="Four numbers">
+    Requests, failure rate, response time and data transfer, each with a small chart of the period. The first three are compared with the period before, when there is data from its start. Click one to open [Requests](/docs/observe/requests) on that number.
+  </Step>
+  <Step title="Needs attention">
+    The open issues that Vittas found by itself, under the deploy that probably started them. Open one to see its [evidence](/docs/observe/issues). This part is missing when there are none.
+  </Step>
+  <Step title="The service map">
+    Your services, the databases they use, and which one calls which.
+  </Step>
+</Steps>
+
+The numbers leave out [health checks](/docs/manage/health-checks), because nobody waits for them. A note says how many there were.
+
+## The service map
+
+Vittas draws the map from your traces, so there is nothing to configure. A line leads to the service that is called. A service with open issues has the color of its worst one.
+
+Click a service to open its panel:
+
+| Tab | What it shows |
+| --- | --- |
+| Summary | Its requests, where its time goes without the services it calls, and what its process measured, such as memory and database connections |
+| Routes | The routes of this service |
+| Issues | Its open issues |
+| Deploys | Its versions |
+
+<Note>
+  The map comes from traces that were kept. If your project [keeps only a few normal traces](/docs/manage/sampling), a service that is rarely called can be missing.
+</Note>
+
+**Logs** and **Requests** at the top of the panel lead to those of that service.
+
+## Next steps on the page
+
+A new project shows a short list of what to do next: compare your next deploy, set up alerts, and invite your team. You can hide it.
+
+## Change what the page is about
+
+At the top, next to the menu:
+
+- **The environment**, when your project runs in several. The page opens with the one that your users are on, such as `production`. See [environments](/docs/manage/environments).
+- **The service**, to see the numbers and issues of one app. The map still shows all of them.
+- **The period.** It starts with the last 6 hours and updates by itself. Pick another range, or stop the updates to look at one moment. See [time ranges](/docs/manage/account#time-ranges).

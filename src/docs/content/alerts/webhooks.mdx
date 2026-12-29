@@ -1,0 +1,104 @@
+---
+title: "Send alerts to Slack, Discord or your own webhook"
+description: "Create a webhook in Slack, Discord or Google Chat, add it to Vittas once and use it in every alert rule, or receive alerts as JSON on your own server."
+---
+
+A webhook is an address that Vittas posts a message to. It works right after the installation, without any other setup. Create one in your chat app, add it as a [destination](/docs/alerts/destinations) in Vittas, and press **Send a test**.
+
+## Get the address
+
+<Tabs>
+  <Tab title="Slack">
+    1. Open [api.slack.com/apps](https://api.slack.com/apps) and create an app for your workspace.
+    2. Turn on **Incoming Webhooks**.
+    3. Add a webhook, and pick the channel for the messages.
+    4. Copy the address. It starts with `https://hooks.slack.com/`.
+  </Tab>
+  <Tab title="Discord">
+    1. Open the settings of the channel, then **Integrations** and **Webhooks**.
+    2. Create a webhook and give it a name.
+    3. Copy its address. It starts with `https://discord.com/api/webhooks/`.
+
+    Messages never ping anyone, and are cut at 2,000 characters.
+  </Tab>
+  <Tab title="Google Chat">
+    1. Open the space, then the menu next to its name, and **Apps & integrations**.
+    2. Add a webhook and give it a name.
+    3. Copy its address. It starts with `https://chat.googleapis.com/`.
+  </Tab>
+</Tabs>
+
+## Add it to Vittas
+
+1. Open **Organization settings > Notifications** and press **Add a destination**. You can do the same from inside an [alert rule](/docs/alerts/rules).
+2. Choose **Webhook**, give it a name that your team knows, such as `#backend`, and paste the address.
+3. Press **Send a test**, and check that the message arrives. Then save.
+
+Vittas sees from the address which app it is, and writes the message in its format.
+
+## Use a server of your own
+
+Any other address gets the whole alert as JSON, so you can open a ticket, page someone or start a script.
+
+```json
+{
+  "text": "Slow product page: Response time above 300 ms\n...",
+  "url": "https://vittas.example.com/requests?project=shop&environment=production&measure=p95",
+  "event": "firing",
+  "test": false,
+  "project": { "slug": "shop", "name": "Shop" },
+  "rule": {
+    "name": "Slow product page",
+    "metric": "p95",
+    "environment": "production",
+    "routeId": null,
+    "route": null,
+    "threshold": 300,
+    "windowMinutes": 15
+  },
+  "incident": { "start": 1798221480000, "end": null, "peak": 605 },
+  "deploys": [
+    {
+      "id": "01a2ae5b-ad4d-71a5-b06e-6f2da6919a08",
+      "service": "orders-api",
+      "environment": "production",
+      "version": "v2.14.0",
+      "previousVersion": "v2.13.2",
+      "ts": 1798221000000,
+      "message": "Show stock on the product page",
+      "author": "Dana"
+    }
+  ],
+  "errors": []
+}
+```
+
+It also has the routes with the most slow or failed requests, which this example leaves out. The [webhook reference](/docs/reference/webhooks) explains every field. Your server has to:
+
+1. **Answer with a 2xx status within 15 seconds.** Do slow work afterwards.
+2. **Remember the `webhook-id` header.** It stays the same when Vittas sends a message again, so skip the ones you have handled.
+
+```ts
+const handled = new Set<string>()
+
+Bun.serve({
+  port: 8080,
+  async fetch(request) {
+    const id = request.headers.get('webhook-id')
+    if (!id || handled.has(id)) return new Response('ok')
+    handled.add(id)
+
+    const alert = await request.json()
+    if (alert.event === 'firing' && !alert.test) openTicket(alert.text, alert.url)
+    return new Response('ok')
+  },
+})
+```
+
+## Good to know
+
+- **Redirects are not followed.** Paste the final address.
+- **A server on the same machine** needs `host.docker.internal` instead of `localhost`.
+- **Servers in your internal network work** for organizations of the person who installed Vittas. Everyone else can only send to public addresses.
+- **The address is a secret.** Whoever has it can post to your channel. Members see only the name of the destination, and owners and admins see all of it.
+- [**Usage messages**](/docs/manage/usage#set-a-monthly-limit) take the same way.

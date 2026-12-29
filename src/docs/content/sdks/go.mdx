@@ -1,0 +1,240 @@
+---
+title: "Trace a Go app with Vittas"
+description: "Install the Vittas SDK for Go, trace services with one line, measure databases and HTTP clients, follow background work, and know what Go can't do."
+---
+
+The SDK for Go sends every step of your app to Vittas: middleware, guards, body parsing, handlers, services, database queries and outgoing requests. It also sends logs and metrics. This page has what is the same for every framework. It needs Go 1.26 or later.
+
+<Cards>
+  <Card title="Gin" href="/docs/sdks/gin">
+    1.11 or later. Add `vittasgin.Use(r)` after you make the engine.
+  </Card>
+
+  <Card title="chi" href="/docs/sdks/chi">
+    5.2 or later. Make every router with `vittaschi.NewRouter()`.
+  </Card>
+
+  <Card title="Echo" href="/docs/sdks/echo">
+    5.2 or later. Make your app with `vittasecho.New()`.
+  </Card>
+
+  <Card title="Fiber" href="/docs/sdks/fiber">
+    3.6 or later. Make your app with `vittasfiber.New()`.
+  </Card>
+</Cards>
+
+## Install
+
+Your own Vittas has the packages, so tell Go where they are. Open **Settings > Connect** and pick your framework to get these commands with your address filled in:
+
+```sh
+go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
+go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
+go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@v0.11.0
+```
+
+The first line asks your Vittas before the public proxy. The second one tells Go not to look for these packages in the public checksum database. Replace `vittasgin` with the package you need.
+
+In a Dockerfile, set the same two before Go downloads anything. During a build, `localhost` is the build container, so use an address that it can reach:
+
+```dockerfile Dockerfile
+ENV GOPROXY="https://ingest.example.com/sdk/go|https://proxy.golang.org,direct"
+ENV GONOSUMDB=github.com/khonlabs/vittas-poc
+
+COPY go.mod go.sum ./
+RUN go mod download
+```
+
+Your CI needs them as well.
+
+### The address and key
+
+The SDK reads the variables of the **Connect** page from the environment, or from the `.env` in the folder where your app runs:
+
+```sh .env
+OTEL_SERVICE_NAME=my-api
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+```
+
+It only takes variables of OpenTelemetry from that file. When something is missing, it says so once in your terminal, and your app runs as usual.
+
+## The names in a trace
+
+Functions show up with the names they have in your code, such as `orders.Handler.Get`. A name such as `CheckSession` or `RequireAdmin` says that it is a guard. When the guess is wrong, say it yourself:
+
+```go
+vittasgin.Use(r, vittas.Options{
+	Layers: map[string]vittas.Layer{"tenant.Load": vittas.Guard},
+})
+```
+
+Middleware is two steps, before the functions behind it and after them. Functions without a name are only sent when they take 1 ms or longer.
+
+## Show your services
+
+Go has no way to wrap a method while the app runs, so a function says itself that it wants to be measured. Add one line at its start:
+
+```go
+import "github.com/khonlabs/vittas-poc/sdks/go/vittas"
+
+func (s *Service) Find(ctx context.Context, id int) (order *Order, err error) {
+	defer vittas.Trace(&ctx, &err)()
+	return s.orders.Load(ctx, id)
+}
+```
+
+- The step has the name of the method, `orders.Service.Find`.
+- It gives `ctx` a new value, so what the method calls shows up inside the step.
+- The error needs a name in the signature, such as `err` here. A function without one gives `nil`: `defer vittas.Trace(&ctx, nil)()`.
+
+## Say why something failed
+
+An error that a handler returns, a panic, and an error that a step ends with are recorded where they happened. A handler that writes the error page itself hides the reason, so say it:
+
+```go
+vittas.RecordError(r.Context(), err)
+http.Error(w, "Could not load the order", http.StatusInternalServerError)
+```
+
+An answer with a 4xx status means that your app works correctly, so its errors don't count as failures.
+
+In Go, an error doesn't know where it was made. The stack trace starts at the function that returned it, unless the error has a stack of its own, as those of `github.com/pkg/errors` do.
+
+When [validator](https://github.com/go-playground/validator) rejects a request, the step says which fields were wrong and which rules they broke, such as `Email: email`. What the caller sent never leaves your app.
+
+## Measure your databases
+
+Nothing can reach a driver that your app doesn't hand over, so change the line where you connect.
+
+<Tabs>
+  <Tab title="pgx">
+    For [pgx](https://github.com/jackc/pgx) 5.8 or later. `vittaspgx.New` takes the place of `pgxpool.New`.
+
+    ```go
+    import "github.com/khonlabs/vittas-poc/sdks/go/vittaspgx"
+
+    pool, err := vittaspgx.New(ctx, os.Getenv("DATABASE_URL"))
+    ```
+
+    For a connection without a pool:
+
+    ```go
+    config, err := pgx.ParseConfig(os.Getenv("DATABASE_URL"))
+    config.Tracer = vittaspgx.Tracer{}
+    conn, err := pgx.ConnectConfig(ctx, config)
+    ```
+  </Tab>
+  <Tab title="database/sql">
+    `vittassql.Open` takes the place of `sql.Open` and gives a normal `*sql.DB`.
+
+    ```go
+    import "github.com/khonlabs/vittas-poc/sdks/go/vittassql"
+
+    db, err := vittassql.Open("postgres", os.Getenv("DATABASE_URL"))
+    ```
+
+    Give it to what you use on top:
+
+    ```go
+    sqlx.NewDb(db, "postgres")                              // sqlx
+    gorm.Open(postgres.New(postgres.Config{Conn: db}))      // GORM
+    entsql.OpenDB(dialect.Postgres, db)                     // Ent
+    ```
+
+    `sql.Conn.Raw` gives the connection that measures. Code that needs the one of the driver calls `Unwrap()` on it.
+  </Tab>
+  <Tab title="go-redis">
+    For [go-redis](https://github.com/redis/go-redis) 9.10 or later. It also takes a `*redis.ClusterClient` and a `*redis.Ring`.
+
+    ```go
+    import "github.com/khonlabs/vittas-poc/sdks/go/vittasredis"
+
+    rdb := vittasredis.Trace(redis.NewClient(&redis.Options{Addr: "localhost:6379"}))
+    ```
+  </Tab>
+  <Tab title="gqlgen">
+    For [gqlgen](https://gqlgen.com) 0.17.86 or later. Every operation becomes its own route, such as `QUERY Feed`, with a step for each resolver.
+
+    ```go
+    import "github.com/khonlabs/vittas-poc/sdks/go/vittasgqlgen"
+
+    server := handler.New(graph.NewExecutableSchema(config))
+    server.Use(vittasgqlgen.Tracer{})
+    ```
+
+    An error of a resolver counts as a failure, although the answer has status 200. An error that `gqlerror.Errorf` made is for the caller to read, so it doesn't.
+  </Tab>
+</Tabs>
+
+Run `go mod tidy` afterwards. Queries outside of a request or job, such as migrations while your app starts, are not measured. See [databases](/docs/sdks/databases) for what a query shows.
+
+## Outgoing requests
+
+Requests of the default client of `net/http` are measured by themselves. Another client needs one line:
+
+```go
+client := &http.Client{Transport: vittas.Transport(nil), Timeout: 5 * time.Second}
+```
+
+They carry the trace on, so another app with Vittas or OpenTelemetry continues it.
+
+## Background work
+
+```go
+// Goes on after the answer, and shows up in the trace of the request
+vittas.Go(ctx, "send receipt", func(ctx context.Context) {
+	sendReceipt(ctx, order)
+})
+
+// Every run is a trace of its own
+schedule := cron.New()
+schedule.AddFunc("0 * * * *", func() {
+	vittas.RunJob(context.Background(), vittas.Job{Name: "hourly report"}, sendReport)
+})
+```
+
+Use `RunJob` for the messages of a queue or a WebSocket too. [Services and background jobs](/docs/sdks/services-and-jobs) shows how a job continues the trace of the request that asked for it, and how to start the SDK in a worker without a web server.
+
+## When your app stops
+
+Data is sent every second. End `main` with `Flush`, so the last second isn't lost:
+
+```go
+func main() {
+	defer vittas.Flush()
+	// ...
+}
+```
+
+The SDK leaves signals such as `SIGTERM` to your app, because Go has no way to add to what your app does with them.
+
+<Note>
+  Go runs nothing after a panic that no code catches. The SDK keeps what Go prints in a file and sends it when your app starts again, so this needs a disk that is still there after a restart. A panic inside `vittas.Go` and `vittas.RunJob` is sent before the process ends. Go has only one place for such a file. When your app calls `debug.SetCrashOutput` as well, the later call wins and the other one gets nothing.
+</Note>
+
+## What Go can't do
+
+- **Work that gets no `ctx` is matched to its request by its goroutine.** This works up to Go 1.27, and not in an app that sets its own labels with `runtime/pprof`. Pass `ctx` on, and it always works.
+- **The server of gRPC is not measured.** Use `vittas.RunJob` in an interceptor.
+- **An app that already sets up OpenTelemetry keeps its setup.** The SDK then only adds its steps to it. To let the SDK do all of it, remove middleware such as `otelgin` and `otelhttp`, or every request shows twice.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `log` and `log/slog` work without setup. zap, zerolog and logrus need one line.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Goroutines, garbage collection and your own numbers.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Every function" href="/docs/reference/sdk-go">
+    All options, functions and packages.
+  </Card>
+</Cards>

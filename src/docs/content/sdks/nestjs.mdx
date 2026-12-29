@@ -1,0 +1,119 @@
+---
+title: "Trace a NestJS app with Vittas"
+description: "Install the Vittas SDK for NestJS 11 or 12 and see guards, pipes, interceptors, controllers, providers, GraphQL, queues and queries by name."
+---
+
+The SDK for [NestJS](https://nestjs.com) 11 and 12 sends every step of your app to Vittas: middleware, guards, interceptors, pipes, exception filters, controllers, providers, database queries and outgoing requests. It also sends logs and metrics. It works with Express and Fastify, on Bun and on Node.js 22.15 or later.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **NestJS**, and copy the `.env` it shows into your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    <Tabs>
+
+    ```sh Bun
+    bun add http://localhost:4318/sdk/vittas-nestjs-0.11.0.tgz
+    ```
+
+    ```sh Node.js
+    npm install http://localhost:4318/sdk/vittas-nestjs-0.11.0.tgz
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Add the module to your root module">
+    ```ts src/app.module.ts
+    import { Module } from '@nestjs/common'
+    import { VittasModule } from '@vittas/nestjs'
+
+    @Module({
+      imports: [VittasModule.forRoot()],
+    })
+    export class AppModule {}
+    ```
+
+    Put it first in `imports`. Then an error that keeps another module from starting is sent too. If `ConfigModule` loads your `.env`, put `ConfigModule` before it.
+  </Step>
+  <Step title="Start your app and call it once">
+    `forRoot()` reads the address and key from the environment. Your controllers and providers stay as they are.
+  </Step>
+</Steps>
+
+## What you see
+
+NestJS tells the SDK about every class, so you wrap nothing yourself. This also works for providers from `useFactory` and `useValue`, and for methods written as `send = async () => {}`.
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware, guards, interceptors, pipes, exception filters, param decorators | A step with the name of the class or function |
+| Controllers and providers | A step for each method, such as `OrdersService.create` |
+| GraphQL | Every operation is its own route, such as `QUERY Feed`, with a step for each resolver |
+| WebSocket gateways | A trace for every message, with its guards and pipes |
+| Microservices and gRPC | A trace for every message. From NestJS 12.0.4 it continues the trace of the service that sent it |
+| BullMQ, `@Cron`, `@Interval`, `@Timeout`, `@OnEvent`, CQRS | A trace for every job, or a step when it runs inside a request |
+| Queries and outgoing requests | A step under whatever called them |
+
+Providers that end within 1 ms, don't fail and call nothing are left out, so traces stay readable.
+
+### Failed validation
+
+When `ValidationPipe` rejects a request, the pipe says which fields were wrong and which rules they broke, such as `body.amount: isInt`. What the caller sent never leaves your app.
+
+### Queues
+
+A job from a queue continues the trace of the request that added it. Its time and errors count for the job alone, so a request doesn't get slower or fail because of a job it added.
+
+## Correct a layer
+
+NestJS doesn't say which middleware checks permissions, so the SDK goes by its name. When the guess is wrong, say it yourself:
+
+```ts
+VittasModule.forRoot({ layers: { TenantMiddleware: 'guard' } })
+```
+
+See [how guards are recognized](/docs/reference/sdk#layers).
+
+## Pass options
+
+Everything can come from the environment. To set something in code, pass it to `forRoot()`:
+
+```ts
+VittasModule.forRoot({
+  service: 'orders-api',
+  environment: 'staging',
+  metrics: false,
+})
+```
+
+The [SDK reference](/docs/reference/sdk) lists every option.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    The logger of NestJS, `console` and pino work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
+  </Card>
+</Cards>

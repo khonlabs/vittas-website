@@ -1,0 +1,90 @@
+---
+title: "Set up views, time ranges, search and your account"
+description: "Find every setting, switch between the Normal and Advanced view, pick a time range, search, change the theme, and manage your name, email and password."
+---
+
+A few things work the same on every page of Vittas. This page explains them, and where to change your own account.
+
+## Where the settings are
+
+What you change can count for one project, for your whole team, or only for you. Each has its own place.
+
+| Place | How to get there | What is in it |
+| --- | --- | --- |
+| **Settings** of a project | The main menu | [Connect](/docs/sdks/overview), [API keys](/docs/manage/projects#api-keys), General, [Usage](/docs/manage/usage) |
+| **Organization settings** | The project menu, at the top left | General, [Members](/docs/manage/members), [Notifications](/docs/alerts/destinations), [Usage](/docs/manage/usage), [AI](/docs/ai/explanations) |
+| **My account** | The account menu, at the top right | Profile, [AI assistants](/docs/ai/assistants) |
+| **Server settings** | The account menu, for the person who installed Vittas | [Email](/docs/alerts/email), [Storage](/docs/self-hosting/storage), [Export and import](/docs/self-hosting/export-and-import) |
+
+Members only see what they can use: Usage of a project, and General, Members and Usage of the organization.
+
+## Normal and Advanced
+
+The switch at the top of every page decides how much you see. On a phone it is behind **Menu**. Both views show the same data, and Vittas opens in Normal.
+
+|  | Normal | Advanced |
+| --- | --- | --- |
+| For | People who run a backend alone or in a small team | People who read traces and percentiles every day |
+| Response times | Typical, and slowest 5% | p50, p95 and p99 |
+| Where time goes | Framework, Your code, Database, Other services | All nine [layers](/docs/concepts#layers) |
+| Response times on a chart | One line for typical, one for the slowest 5% | Also a dot for each request, to select the slow ones |
+| Comparing groups on **Requests** | Not shown | **Compare by**, such as by version |
+| A trace | Leaves out quick framework steps, and says how many | Every step, zoom, attributes, and the view without an adapter |
+| Metrics page | Not in the menu | In the menu |
+
+Normal never leaves out the reason that a request failed or was slow.
+
+## Time ranges
+
+The range next to the menu is for the whole page. It stays when you go to another page.
+
+| Range | What it does |
+| --- | --- |
+| 5, 15 or 30 minutes, 1, 3 or 6 hours, 24 hours, 7 or 30 days | Ends now. The page updates by itself. It starts with 6 hours |
+| Paused | Stops the updates and keeps the period that is on the screen |
+| Custom | From a start to an end that you pick, from 1 minute to 1 year |
+
+Times are in the time zone of your browser.
+
+### Show a teammate what you see
+
+Press **Copy a link to this view** next to the range. The link opens the same page with the same filters and the same moment, also tomorrow. Your teammate needs access to the project.
+
+An issue, an error and a request have a **Share** button instead. It can also copy the page as text, or create a link for someone without an account. See [Sharing](/docs/observe/sharing).
+
+## Panels
+
+A request, an issue or a deploy opens in a panel at the right when you click its row, so the list stays where it is. Click another row to go on, or press **Open full page**. To open the whole page in a new tab right away, hold Ctrl or Cmd while you click.
+
+On the full page, an issue, an error and a request also have the **Share** button.
+
+## Search
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd>, or <kbd>⌘</kbd> <kbd>K</kbd> on a Mac. From there you can:
+
+- Open a page, setting, route, issue, error or deploy by its name. Issues, errors and deploys are those of the [environment](/docs/manage/environments) you have chosen
+- Find requests by a part of their path
+- Paste a trace ID to open that trace
+- Switch to another project
+- Change the view or the theme
+
+A trace ID is often in the logs of your app or in the answer to a customer who had a problem.
+
+## Theme
+
+Vittas is dark at the start. Choose light, dark or the setting of your system in the menu of your account, at the top right.
+
+## Your account
+
+Open **My account** in the account menu.
+
+- **Name and email.** A new email needs your current password, because links to reset the password go there.
+- **Password.** After a new one, your other devices have to sign in again.
+
+You stay signed in until you haven't visited for a week.
+
+If you can't sign in, press **Forgot your password?** on the sign-in page. See [reset a password](/docs/manage/members#reset-a-password).
+
+### Turn off alert emails
+
+**Alert emails** has a switch for each of your organizations. Turn one off, and messages that go to everyone in that organization no longer reach your inbox. The rest of your team still gets them.

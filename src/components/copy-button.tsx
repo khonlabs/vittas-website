@@ -24,7 +24,7 @@ export function CopyButton({ text }: Props) {
     }
   }
   return (
-    <button type="button" className="copy" onClick={copy}>
+    <button type="button" className="copy" data-pagefind-ignore onClick={copy}>
       <span aria-live="polite">{LABELS[state]}</span>
     </button>
   )

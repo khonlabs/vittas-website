@@ -1,0 +1,42 @@
+---
+title: "Decide who can create an account"
+description: "Let anyone sign up or only people with an invite link, confirm addresses with a code, and protect a Vittas installation that is open to the internet."
+---
+
+By default, anyone who can open the web app can create an account. A new account sees nothing of yours: people only see the organizations they create themselves or are invited to. This page explains how to change that, and what to set up when your installation is open to the internet.
+
+## Only let in people you invite
+
+Put this in `.env` and run `docker compose up -d`:
+
+```sh .env
+ALLOW_SIGN_UP=false
+```
+
+The link to sign up disappears from the sign-in page. [Invite links](/docs/manage/members#invite-people) still work, and so does the very first account.
+
+## Confirm email addresses
+
+As soon as you [set up email](/docs/alerts/email), new people have to enter a code that Vittas sends to their address. The code has 6 digits and works for 10 minutes. Nothing is saved before that, so nobody can take an address that isn't theirs.
+
+An address that someone changes later in **My account** is not confirmed again.
+
+## Forgotten passwords
+
+| You have | What **Forgot your password?** does |
+| --- | --- |
+| Email and `PUBLIC_URL` | Sends a link that works once, within 24 hours |
+| Neither, or only one of them | Says to ask the person who installed Vittas, who [creates a link](/docs/manage/members#reset-a-password) |
+
+## When it is open to the internet
+
+1. [**Set up HTTPS**](/docs/self-hosting/https) and `PUBLIC_URL`.
+2. **[Set up email](/docs/alerts/email).** Until then nobody confirms their address, and every forgotten password needs you.
+3. **Let your proxy overwrite `X-Forwarded-For`.** Vittas limits tries to sign up, sign in and reset a password for each address in that header. Caddy and Traefik overwrite it by themselves.
+4. **Set a [size limit](/docs/self-hosting/storage).** Nothing stops one organization from sending a lot of data. The limit counts for all organizations together, so the oldest data of everyone goes first.
+
+## What organizations of other people can't do
+
+Only organizations that you own yourself can reach the network behind Vittas, such as `host.docker.internal` or `10.0.0.5`, with [webhooks](/docs/alerts/webhooks), [uptime checks](/docs/observe/uptime) and [their own AI model](/docs/ai/explanations). All others only reach public addresses.
+
+You don't see their data either. The person who installed Vittas manages the server settings, but only opens the organizations they are a member of.

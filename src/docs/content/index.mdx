@@ -1,0 +1,113 @@
+---
+title: "Vittas documentation"
+description: "Host Vittas on your own server, connect your backend, and find out which step, error or deploy broke it from its traces, logs and metrics."
+---
+
+Vittas tells you why your backend broke. It receives traces, logs and metrics over OpenTelemetry and shows which step of your framework took the time, which errors keep coming back, and which deploy made things worse. You host it yourself with Docker, so your data stays on your machine.
+
+<Screenshot
+  name="overview"
+  height={1000}
+  alt="The Overview page of a sample shop. The headline says that POST /orders fails 20% of requests and GET /orders is 5.5 times slower since the deploy of orders-api v2.14.0"
+  caption="The Overview of the sample shop, after a deploy that went wrong"
+/>
+
+## Get started in minutes
+
+You need [Docker](https://docs.docker.com/get-docker/) 25 or later. Run this on your computer or your server:
+
+```sh
+mkdir vittas
+cd vittas
+curl -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
+docker compose up -d
+```
+
+Then open `http://localhost:4319`:
+
+1. **Create your account.** The first person to do so manages the whole installation.
+2. **Name your organization and a project**, or press **Try the sample data** to look around first.
+3. **Connect your app** with the code on the page, and call your API once.
+
+<Card title="Follow the quickstart" href="/docs/quickstart">
+  Go from an empty folder to the first trace of your own app.
+</Card>
+
+## What you can do
+
+<Cards>
+  <Card title="See every step of a request" href="/docs/observe/traces">
+    Middleware, guards, pipes, handlers, services, queries and calls to other services, with the names from your code.
+  </Card>
+
+  <Card title="Get problems found for you" href="/docs/observe/issues">
+    New errors, slower routes, more failures and repeated queries, each with the evidence behind it.
+  </Card>
+
+  <Card title="Know which deploy did it" href="/docs/observe/deploys">
+    The same route is compared before and after every deploy. Versions show up without any setup.
+  </Card>
+
+  <Card title="Read logs next to requests" href="/docs/observe/logs">
+    A log line leads to the request that wrote it, and a request shows its own logs.
+  </Card>
+
+  <Card title="Get alerts where you work" href="/docs/alerts/rules">
+    Slack, Discord, Google Chat, your own webhook, or email.
+  </Card>
+
+  <Card title="Know when your app is down" href="/docs/observe/uptime">
+    Vittas asks an address of your app every minute, and tells you when it stops answering.
+  </Card>
+
+  <Card title="See what a process was doing" href="/docs/observe/metrics">
+    Memory, event loop, garbage collection and connections, next to the request that was slow.
+  </Card>
+
+  <Card title="Ask an AI assistant" href="/docs/ai/assistants">
+    Claude, ChatGPT and others can read your traces and issues after you allow it. They can't change anything.
+  </Card>
+</Cards>
+
+## Works with your framework
+
+| Language | Frameworks |
+| --- | --- |
+| TypeScript and JavaScript | [Elysia](/docs/sdks/elysia), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Express](/docs/sdks/express), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa) |
+| Go | [Gin](/docs/sdks/gin), [chi](/docs/sdks/chi), [Echo](/docs/sdks/echo), [Fiber](/docs/sdks/fiber) |
+| Python | [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django) |
+| Java | [Spring Boot](/docs/sdks/spring-boot) |
+| PHP | [Laravel](/docs/sdks/laravel) |
+| Any other | [Standard OpenTelemetry](/docs/sdks/opentelemetry) |
+
+## Why Vittas
+
+- **It knows your framework.** Most tools show an HTTP request and its queries. Vittas also shows the [layers](/docs/concepts#layers) between them, such as the guard that called the database three times.
+- **It answers before it shows data.** Every page starts with a sentence about what it found, then gives you the charts and lists to check it.
+- **Its numbers count every request.** [Sampling](/docs/manage/sampling) decides which traces keep their steps. It never changes how many requests, failures or milliseconds you see.
+- **It says when it doesn't know.** Too little data never looks like all is well.
+- **It is yours.** One [Docker Compose file](/docs/self-hosting/installation) under the MIT license, with no account to create anywhere else.
+
+## Explore the docs
+
+<Cards>
+  <Card title="Self-hosting" href="/docs/self-hosting/installation">
+    Install, set up HTTPS, choose how long data is kept, update and back up.
+  </Card>
+
+  <Card title="SDKs" href="/docs/sdks/overview">
+    For 14 frameworks in TypeScript, Go, Python, Java and PHP, and anything that speaks OpenTelemetry.
+  </Card>
+
+  <Card title="All features" href="/docs/features">
+    A list of everything in Vittas, with a link to each guide.
+  </Card>
+
+  <Card title="Reference" href="/docs/reference/sdk">
+    SDK options, HTTP endpoints, webhook payloads and limits.
+  </Card>
+</Cards>
+
+<Note>
+  Vittas is still in development, and any version may change how it works or ask you to start over. Read the [releases on GitHub](https://github.com/khonlabs/vittas-poc/releases) before you update, and [open an issue](https://github.com/khonlabs/vittas-poc/issues) if something doesn't work as these pages say. It was called Vitthas up to version 0.11.0. See [how to move](/docs/self-hosting/update-and-backup#move-from-vitthas).
+</Note>

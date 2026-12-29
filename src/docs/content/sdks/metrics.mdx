@@ -1,0 +1,270 @@
+---
+title: "Send your own metrics from your app"
+description: "Count orders, time emails and watch queues with a counter, histogram or gauge, and see what the Vittas SDKs measure about every process by themselves."
+---
+
+A metric is a number that your app reports again and again. The SDK sends some about every process by itself, and you add your own with three functions. All of them are sent every 30 seconds.
+
+## What you get without setup
+
+Every SDK sends these. PHP is the exception for the last two, because it has no pools of connections:
+
+| In Vittas | Name | What it says |
+| --- | --- | --- |
+| Memory | `process.memory.usage` | Memory that the process holds. In PHP-FPM, all processes of the pool together |
+| Processor use | `process.cpu.utilization` | Share of all processors of the machine |
+| Database connections | `db.client.connection.count` | Connections that are busy with a query or a transaction |
+| Waiting for a connection | `db.client.connection.pending_requests` | Queries that wait until a connection is free |
+
+The last two work with `pg`, `mysql2` 3.20 or later, `postgres` 4 and `Bun.sql` in TypeScript, with SQLAlchemy, asyncpg and psycopg's own pool in Python, with pgx, `database/sql` and go-redis in Go, and with HikariCP in Java.
+
+What else you get depends on the language:
+
+<Tabs>
+  <Tab title="TypeScript">
+    | In Vittas | Name | What it says |
+    | --- | --- | --- |
+    | Event loop delay | `nodejs.eventloop.delay.p99` | How late the slowest 1% of checks were. High means that your code blocks other requests |
+    | Garbage collection | `v8js.gc.duration` | How long it takes to free memory. On Bun, this needs version 1.4 or later |
+  </Tab>
+  <Tab title="Python">
+    | In Vittas | Name | What it says |
+    | --- | --- | --- |
+    | Event loop delay | `asyncio.eventloop.delay.p99` | How late the slowest 1% of checks were. High means that your code blocks other requests |
+    | Threads | `process.thread.count` | How many Python runs. They take turns, so more of them don't do more at once |
+    | Garbage collection | `cpython.gc.duration` | How long your app stood still to free memory |
+  </Tab>
+  <Tab title="Go">
+    | In Vittas | Name | What it says |
+    | --- | --- | --- |
+    | Scheduling delay | `go.schedule.duration.p99` | How long a goroutine that is ready waits for a processor. High means that the processor is too busy |
+    | Goroutines | `go.goroutine.count` | How many there are. A line that only goes up means that some never end |
+    | Garbage collection | `go.gc.pause.duration` | How long the whole app stood still |
+  </Tab>
+  <Tab title="PHP">
+    | In Vittas | Name | What it says |
+    | --- | --- | --- |
+    | PHP processes | `php.fpm.process.count` | How many processes of PHP-FPM are busy, and how many are free |
+    | Waiting for a process | `php.fpm.queue.length` | Requests that wait until a process is free. Above zero, your app is out of processes |
+    | Garbage collection | `php.gc.duration` | How long it takes to free memory. Needs PHP 8.3 |
+
+    The first two need PHP-FPM with PHP 8.4.28, 8.5.13 or later. Older versions can crash when they are asked, so the SDK doesn't ask them.
+  </Tab>
+  <Tab title="Java">
+    | In Vittas | Name | What it says |
+    | --- | --- | --- |
+    | Heap in use | `jvm.memory.used` | Memory that your objects take |
+    | Threads | `jvm.thread.count` | How many there are |
+    | Garbage collection | `jvm.gc.duration` | How long your app stood still, for each kind of collection |
+  </Tab>
+</Tabs>
+
+<Tip>
+  A query that waits for a free connection looks slow in a trace, although the database never saw it. When **Waiting for a connection** is above zero at that moment, a larger pool or shorter transactions help, and a new index doesn't.
+</Tip>
+
+## Add your own
+
+Create each metric once, outside of your handlers. You can do it at the top of a file, because they also work before the SDK has started. In TypeScript, import the functions from the package of your framework. In PHP, where everything starts again for each request, make them where you use them.
+
+<Tabs>
+  <Tab title="Counter">
+    Counts something that happens. It only goes up, and Vittas shows the total of a period.
+
+    <Tabs>
+
+    ```ts TypeScript
+    import { counter } from '@vittas/elysia'
+
+    const ordersCreated = counter('orders.created', {
+      description: 'Orders that were paid',
+    })
+
+    ordersCreated.add(1, { plan: 'pro' })
+    ```
+
+    ```python Python
+    from vittas import counter
+
+    orders_created = counter("orders.created", unit="{order}", description="Orders that were paid")
+
+    orders_created.add(1, {"plan": "pro"})
+    ```
+
+    ```go Go
+    var ordersCreated = vittas.Counter("orders.created",
+    	metric.WithDescription("Orders that were paid"))
+
+    ordersCreated.Add(ctx, 1, metric.WithAttributes(attribute.String("plan", "pro")))
+    ```
+
+    ```php PHP
+    use Vittas\Laravel\Vittas;
+
+    Vittas::counter('orders.created', '{order}', 'Orders that were paid')->add(1, ['plan' => 'pro']);
+    ```
+
+    ```java Java
+    private static final Counter CREATED =
+        Vittas.counter("orders.created", "{order}", "Orders that were paid");
+
+    CREATED.add(1, Map.of("plan", "pro"));
+    ```
+
+    </Tabs>
+  </Tab>
+  <Tab title="Histogram">
+    Measures something whose size matters, such as how long an email takes. Vittas shows its slowest 5%.
+
+    <Tabs>
+
+    ```ts TypeScript
+    import { histogram } from '@vittas/elysia'
+
+    const emailDuration = histogram('email.duration', { unit: 'ms' })
+
+    const start = performance.now()
+    await sendEmail()
+    emailDuration.record(performance.now() - start)
+    ```
+
+    ```python Python
+    from time import perf_counter
+
+    from vittas import histogram
+
+    email_duration = histogram("email.duration", unit="ms")
+
+    start = perf_counter()
+    send_email()
+    email_duration.record((perf_counter() - start) * 1000)
+    ```
+
+    ```go Go
+    var emailDuration = vittas.Histogram("email.duration", metric.WithUnit("ms"))
+
+    start := time.Now()
+    sendEmail(ctx)
+    emailDuration.Record(ctx, float64(time.Since(start).Milliseconds()))
+    ```
+
+    ```php PHP
+    $start = hrtime(true);
+    $this->sendEmail();
+    Vittas::histogram('email.duration', 'ms')->record((hrtime(true) - $start) / 1e6);
+    ```
+
+    ```java Java
+    private static final Histogram DURATION =
+        Vittas.histogram("email.duration", "ms", "Until the mail server took it");
+
+    long start = System.nanoTime();
+    sendEmail();
+    DURATION.record((System.nanoTime() - start) / 1e6);
+    ```
+
+    </Tabs>
+  </Tab>
+  <Tab title="Gauge">
+    Reads a value that goes up and down. You give it a function, which is called each time metrics are sent. Vittas shows the average.
+
+    <Tabs>
+
+    ```ts TypeScript
+    import { gauge } from '@vittas/elysia'
+
+    gauge('queue.length', () => queue.length)
+    ```
+
+    ```python Python
+    from vittas import gauge
+
+    gauge("queue.length", queue.qsize)
+    ```
+
+    ```go Go
+    vittas.Gauge("queue.length", func() float64 { return float64(queue.Len()) })
+    ```
+
+    ```php PHP
+    // In boot() of a service provider
+    Vittas::gauge('queue.length', fn () => Queue::size());
+    ```
+
+    ```java Java
+    Vittas.gauge("queue.length", queue::size);
+    ```
+
+    </Tabs>
+  </Tab>
+</Tabs>
+
+In Go, `metric` and `attribute` are packages of `go.opentelemetry.io/otel`.
+
+<Tip>
+  What you count or time during a request leads back to it. The page of the metric lists [the requests behind it](/docs/observe/metrics#the-requests-behind-it), so you can open the one with the highest value.
+</Tip>
+
+## Split a number
+
+What you pass with a number splits it into one line for each value. With a `plan` of `pro`, the page of the metric can show each plan on its own.
+
+<Warning>
+  Use only what has a few possible values, such as a plan, a country or a result. Never use the ID of a user or an order, because every new value starts a new line that has to be stored.
+</Warning>
+
+## Units
+
+The `unit` decides how Vittas writes the number.
+
+| Unit | Shown as |
+| --- | --- |
+| `ms`, `s`, `us`, `ns`, `min`, `h` | A duration |
+| `By`, `KiBy`, `MiBy`, `kBy`, `MBy`, `GBy` | A size |
+| `%` | A percentage |
+| None, `1`, or a note such as `{order}` | A plain number |
+| Anything else | The number with the unit behind it |
+
+## Send no metrics
+
+<Tabs>
+
+```ts Elysia
+new Elysia().use(vittas({ metrics: false }))
+```
+
+```ts NestJS
+VittasModule.forRoot({ metrics: false })
+```
+
+```ts Hono, Express, Fastify, Koa
+vittas(app, { metrics: false })
+```
+
+```python FastAPI
+vittas(FastAPI(), metrics=False)
+```
+
+```python Django
+VITTAS = {"metrics": False}
+```
+
+```go Go
+vittas.Options{WithoutMetrics: true}
+```
+
+```php config/vittas.php
+'metrics' => false,
+```
+
+```properties Spring Boot
+vittas.metrics=false
+```
+
+```sh Variable
+OTEL_METRICS_EXPORTER=none
+```
+
+</Tabs>
+
+See [Metrics](/docs/observe/metrics) for reading them in Vittas.

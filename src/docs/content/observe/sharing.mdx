@@ -1,0 +1,75 @@
+---
+title: "Share an issue, an error or a request"
+description: "Send what Vittas found as a link for your team, as Markdown for an issue tracker or AI assistant, or as a public link that opens without an account."
+---
+
+The person who has to fix a problem is often someone else, such as a teammate, a contractor or the maker of a library. An issue, an error and a request each have a **Share** button with three ways to show it to them.
+
+<Screenshot
+  name="share"
+  height={800}
+  alt="The Share menu of an issue, with Copy link, Copy as Markdown and Create a public link"
+  caption="The Share menu of an issue"
+/>
+
+| Way | For | What they get |
+| --- | --- | --- |
+| **Copy link** | People in your organization | The same page, after signing in |
+| **Copy as Markdown** | An issue tracker, a chat or an AI assistant | The facts as text |
+| **Create a public link** | Anyone, without an account | A copy of the page, for 30 days |
+
+## Copy as Markdown
+
+This puts everything that matters about the problem into text that you can paste. It has the facts, the likely cause, the stack trace of your own code, the evidence or the steps of the request, the logs, and a link back to Vittas.
+
+Use it to:
+
+- Open an issue on GitHub, Linear or Jira without typing anything
+- Ask an AI assistant that has no access to Vittas
+
+Times are in UTC, because nobody knows who will read it. An assistant that can connect to Vittas can also [read the data itself](/docs/ai/assistants).
+
+## Create a public link
+
+<Steps>
+  <Step title="Open the page and press Share">
+    Choose **Create a public link**. You need to be an owner or admin.
+  </Step>
+  <Step title="Check what is in the copy">
+    Messages, stack traces, queries and logs become public as they are now. They can hold personal data, such as an email in an error message.
+  </Step>
+  <Step title="Press Create public link">
+    Copy the link and send it. It works for 30 days.
+  </Step>
+</Steps>
+
+### What people see
+
+They see the same page as you, with the switch between [Normal and Advanced](/docs/manage/account#normal-and-advanced), but nothing else of Vittas.
+
+| In the copy | Left out |
+| --- | --- |
+| Messages and stack traces | Attributes of the steps |
+| Queries, without their values | Names of people and machines |
+| Logs of the request | Other requests |
+| The likely cause and the evidence | Everything else in the project |
+
+It is a copy, so nothing that happens later can be seen through it. It also stays readable when the trace itself expires in the meantime. Search engines are told not to list it.
+
+<Warning>
+  A link can't be taken back from people who have already read it. Look at the messages and logs before you create one.
+</Warning>
+
+<Note>
+  The link starts with the address you have open. One that starts with `localhost` only opens on your own machine, so open Vittas at its domain or IP address first.
+</Note>
+
+### Stop sharing
+
+**Settings > General** of the project lists every link that still works under **Public links**, with who created it and until when it works. Delete one, and it stops opening right away. The issue or request itself stays.
+
+Someone who opens a link that has expired or was deleted reads **This link no longer works**.
+
+## Send a view of any other page
+
+Pages such as **Requests** and **Logs** have **Copy a link to this view** next to the time range. It keeps the filters and the moment that you see. See [show a teammate what you see](/docs/manage/account#show-a-teammate-what-you-see).

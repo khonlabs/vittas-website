@@ -1,0 +1,67 @@
+---
+title: "Invite your team and choose what they can do"
+description: "Invite people with a link, choose between member, admin and owner, reset a forgotten password, and rename, leave or delete an organization."
+---
+
+An organization is one team. Everyone in it sees all of its projects, and nobody else does. You can be in several organizations, and switch between them in the project menu.
+
+## Roles
+
+|  | Member | Admin | Owner |
+| --- | --- | --- | --- |
+| See every project, issue, trace, log and metric | Yes | Yes | Yes |
+| Connect their own [AI assistant](/docs/ai/assistants) | Yes | Yes | Yes |
+| Resolve and ignore issues | No | Yes | Yes |
+| Create projects, API keys, alert rules and uptime checks | No | Yes | Yes |
+| Create and delete [public links](/docs/observe/sharing) | No | Yes | Yes |
+| Change settings, destinations, AI and the monthly limit | No | Yes | Yes |
+| Invite and remove members and admins | No | Yes | Yes |
+| Manage owners | No | No | Yes |
+| Delete the organization | No | No | Yes |
+
+**The person who installed Vittas** also manages the server for everyone: [email](/docs/alerts/email), [storage](/docs/self-hosting/storage), and [export and import](/docs/self-hosting/export-and-import). They can create links to reset a password too. This doesn't let them see the projects of other organizations.
+
+## Invite people
+
+<Steps>
+  <Step title="Open Organization settings > Members">
+    It is in the project menu, at the top left. Enter the email of the person, pick a role, and press **Add email**.
+  </Step>
+  <Step title="Copy the invite link">
+    Press **Copy invite link**, and send it to them yourself, for example in chat. Vittas doesn't send an email.
+  </Step>
+  <Step title="They open the link">
+    They choose a name and a password. Someone who already has an account signs in and joins.
+  </Step>
+</Steps>
+
+The link works for 7 days, and only for that email. You can revoke it before that on the same page. It also works when [new accounts need an invitation](/docs/self-hosting/accounts#only-let-in-people-you-invite).
+
+<Warning>
+  The link starts with the address you have open. Open Vittas at its domain or IP address before you copy it. A link with `localhost` only works on your own machine.
+</Warning>
+
+## Change a role or remove someone
+
+Both are on **Organization settings > Members**. Someone you remove loses access right away. The projects, alert rules and API keys they created keep working. Every organization keeps at least one owner.
+
+## Reset a password
+
+Press **Forgot your password?** on the sign-in page and enter your email. Vittas sends you a link when the installation has [email](/docs/alerts/email) and `PUBLIC_URL` set up.
+
+Without them, the person who installed Vittas creates the link: open **Organization settings > Members** of an organization you share, press the key next to the name, and send the link. Every link works once, within 24 hours.
+
+If you are the one who installed Vittas, [reset your own password](/docs/self-hosting/update-and-backup#reset-a-forgotten-password) on the server.
+
+## More than one organization
+
+Anyone can create another organization from the project menu, and becomes its owner. Use one for each team or client whose data must stay apart. Each has its own projects, members, AI key and [monthly limit](/docs/manage/usage).
+
+If you sign up without an invitation, Vittas asks you to create your first one.
+
+### Rename, leave or delete one
+
+Open **Organization settings > General**.
+
+- **Leave organization** ends your access to its projects. The only owner has to make someone else an owner first.
+- **Delete organization** is for owners, and works once the organization has no projects. [Move or delete them](/docs/manage/projects#move-a-project) first. Everyone loses access right away, and this can't be undone.

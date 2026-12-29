@@ -1,0 +1,220 @@
+---
+title: "Trace a Spring Boot app with Vittas"
+description: "Add the Vittas starter to Spring Boot 3.5 or 4 and see filters, security, controllers, services, repositories and queries without changing your code."
+---
+
+The starter for [Spring Boot](https://spring.io/projects/spring-boot) 3.5 and 4 sends every step of your app to Vittas: filters, security, interceptors, reading and checking the body, controllers, services, repositories, database queries and outgoing requests. It also sends logs and metrics. You add a dependency, and your code stays as it is.
+
+It needs Java 17 or later, and works with Tomcat and Jetty, and with virtual threads.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Spring Boot**, and copy the `.env` it shows into the folder where your app runs.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+
+    You can also set them as variables of the system, or as [properties](#settings) of your app.
+  </Step>
+  <Step title="Add the starter to your build">
+    Your own Vittas is the repository. Use the address of your receiver.
+
+    <Tabs>
+
+    ```xml pom.xml
+    <repositories>
+      <repository>
+        <id>vittas</id>
+        <url>http://localhost:4318/sdk/maven</url>
+      </repository>
+    </repositories>
+
+    <!-- Next to your other dependencies -->
+    <dependency>
+      <groupId>io.github.khonlabs</groupId>
+      <artifactId>vittas-spring-boot-starter</artifactId>
+      <version>0.11.0</version>
+    </dependency>
+    ```
+
+    ```kotlin build.gradle.kts
+    repositories {
+        mavenCentral()
+        maven {
+            url = uri("http://localhost:4318/sdk/maven")
+            setAllowInsecureProtocol(true) // only for an address without HTTPS
+        }
+    }
+
+    dependencies {
+        implementation("io.github.khonlabs:vittas-spring-boot-starter:0.11.0")
+    }
+    ```
+
+    </Tabs>
+
+    The lines for Gradle mean the same in `build.gradle`.
+  </Step>
+  <Step title="Start your app and call it once">
+    The request shows up in Vittas about a second later. When something is missing, the SDK says so once in your terminal, and your app runs as usual.
+  </Step>
+</Steps>
+
+In tests with `@SpringBootTest` the SDK stays off, unless the test sets a key itself.
+
+### Maven and an address without HTTPS
+
+Maven refuses an address without HTTPS, except `localhost`. To use one anyway, such as `host.docker.internal` while you build an image, allow it in your settings:
+
+```xml ~/.m2/settings.xml
+<settings>
+  <mirrors>
+    <mirror>
+      <id>vittas</id>
+      <mirrorOf>vittas</mirrorOf>
+      <url>http://host.docker.internal:4318/sdk/maven</url>
+      <blocked>false</blocked>
+    </mirror>
+  </mirrors>
+</settings>
+```
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Your servlet filters and interceptors | A step with the name of the class, such as `TenantFilter`, before the rest and one after it when that part did something |
+| Spring Security | A guard for each of its filters that takes 1 ms or longer or rejects the request |
+| Reading the body and arguments, `@Valid` | A step when it takes 1 ms or longer or rejects the request |
+| Controllers | A step with the name of the class and the method |
+| Services and other beans of your packages | A step such as `OrderService.create`, when it takes 1 ms or longer, fails or calls something |
+| Spring Data repositories, for any database | A step with the name of the method |
+| Queries over JDBC, with JPA, Hibernate, jOOQ and MyBatis | A step with the SQL, without its values |
+| Redis with Lettuce | A step with the name of the command |
+| `@ExceptionHandler` | A step with the name of the class and the method |
+
+When `@Valid` rejects a request, the step says which fields were wrong and which rules they broke, such as `items[].amount: Min`. What the caller sent never leaves your app.
+
+### More than HTTP
+
+| What | What you see |
+| --- | --- |
+| Spring for GraphQL | Every operation is its own route, such as `QUERY Feed`, with a step for each resolver |
+| WebSocket and STOMP | A trace for every message |
+| `@KafkaListener`, `@RabbitListener` | A trace for every message. It continues the trace of the request that sent it |
+| `@Scheduled` | A trace for every run |
+| `@Async`, `@EventListener` | A step in the request that started it, also after the answer was sent |
+| `@HttpExchange`, `RestClient`, `RestTemplate`, `WebClient` | A step for every request. The other service continues the trace |
+
+## Settings
+
+The variables of the **Connect** page are enough. Everything can also be a property of your app, such as in `application.properties`:
+
+| Property | In place of | What it does |
+| --- | --- | --- |
+| `vittas.endpoint` | `OTEL_EXPORTER_OTLP_ENDPOINT` | The address of the receiver |
+| `vittas.api-key` | `OTEL_EXPORTER_OTLP_HEADERS` | The key of the project |
+| `vittas.service` | `OTEL_SERVICE_NAME` | The name of the service. Without both, it is `spring.application.name` |
+| `vittas.version` | `OTEL_RESOURCE_ATTRIBUTES` | See [versions](/docs/sdks/versions) |
+| `vittas.environment` | `OTEL_RESOURCE_ATTRIBUTES` | Without both, it is a profile such as `production` or `staging` |
+| `vittas.logs=false` | `OTEL_LOGS_EXPORTER=none` | Sends no logs |
+| `vittas.metrics=false` | `OTEL_METRICS_EXPORTER=none` | Sends no metrics |
+| `vittas.layers.<Name>=guard` |  | Says what a filter or an interceptor is |
+| `vittas.services.enabled=false` |  | Leaves your services alone |
+|  | `OTEL_SDK_DISABLED=true` | Turns everything off |
+
+A name such as `RequireUserFilter` or `JwtFilter` says that it is a guard. When the guess is wrong, say it yourself with `vittas.layers.TenantFilter=guard`.
+
+## What Spring doesn't make
+
+The starter measures what Spring makes. For the rest there is the class `Vittas`:
+
+```java
+import io.github.khonlabs.vittas.Vittas;
+
+// Code that is not a method of a bean, or one that a bean calls on itself
+Invoice invoice = Vittas.trace("render the invoice", () -> renderer.render(order));
+
+// A client that is not a bean
+HttpClient client = Vittas.trace(HttpClient.newHttpClient());
+
+// A thread or an executor that Spring does not manage
+pool.submit(Vittas.wrap(() -> sendReceipt(order)));
+
+// A schedule or a queue that Spring does not know
+Vittas.job("nightly report", this::sendReport);
+```
+
+When your code catches an exception and answers by itself, say what went wrong:
+
+```java
+catch (PaymentException e) {
+  Vittas.recordError(e);
+  return ResponseEntity.status(502).body("Try again later");
+}
+```
+
+The [reference](/docs/reference/sdk-java) has every method.
+
+## With OpenTelemetry or Micrometer Tracing
+
+An app that already sends traces with the Java agent or the starter of OpenTelemetry, or with Micrometer Tracing, keeps its setup. The SDK then only adds its steps to it, and your setup has to send to Vittas and keep every trace:
+
+<Tabs>
+
+```properties Spring Boot 4
+management.opentelemetry.tracing.export.otlp.endpoint=http://localhost:4318/v1/traces
+management.opentelemetry.tracing.export.otlp.headers.x-vittas-key=vt_YOUR_API_KEY
+# The default keeps one of ten
+management.tracing.sampling.probability=1
+```
+
+```properties Spring Boot 3.5
+management.otlp.tracing.endpoint=http://localhost:4318/v1/traces
+management.otlp.tracing.headers.x-vittas-key=vt_YOUR_API_KEY
+# The default keeps one of ten
+management.tracing.sampling.probability=1
+```
+
+</Tabs>
+
+Remove them to let this SDK do all of it, which shows more.
+
+An app on Spring Boot 3.5 with the starter of OpenTelemetry needs [its BOM](https://opentelemetry.io/docs/zero-code/java/spring-boot-starter/getting-started/) before the one of Spring Boot. OpenTelemetry may warn about several `HttpSenderProvider`, which does no harm.
+
+## What it doesn't measure
+
+- **Requests to Spring WebFlux.** Their steps run in pieces on many threads, so nothing outside your app can tell safely which step is inside which. The SDK says so when such an app starts. Logs, metrics and background work are sent.
+- **Classes and methods that are `final`, and methods that a bean calls on itself.** Spring can't get in between either, as with `@Transactional`.
+- **What a method that gives a `Mono` or `Flux` does** after it returned.
+- **Clients that your code makes itself**, such as `RestClient.create()` and `new RestTemplate()`. Use the builder that Spring Boot gives you. Feign is not measured.
+- **Work on threads with a `PriorityBlockingQueue`.** It compares the tasks of your app with each other, so nothing can be put around them.
+- **Jedis, Redis listeners, MongoDB commands, Kafka Streams, gRPC** and the AMQP 1.0 client of Spring Boot 4.2.
+- **The time to read further rows** of a large result after the query answered.
+- **Everything after the first result** of a GraphQL subscription.
+- **A native image.** It is not supported.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    SLF4J, Logback, Log4j and `java.util.logging` work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Heap, threads, HikariCP pools and your own numbers.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Every method" href="/docs/reference/sdk-java">
+    The class `Vittas` with its counters, jobs and traces.
+  </Card>
+</Cards>

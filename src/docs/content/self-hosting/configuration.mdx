@@ -1,0 +1,83 @@
+---
+title: "Configure Vittas with environment variables"
+description: "Every setting of a Vittas installation with its default: ports, public addresses, who can sign up, time zone, receiver memory and the secret."
+---
+
+Vittas works without any settings. When you want to change one, put it in a file called `.env` next to `docker-compose.yml`, then start again:
+
+```sh .env
+WEB_PORT=8080
+TZ=Asia/Bangkok
+```
+
+```sh
+docker compose up -d
+```
+
+<Warning>
+  Do not edit `docker-compose.yml`, because an update replaces it. Settings go in `.env`, and changes to the services go in `docker-compose.override.yml`. An update touches neither.
+</Warning>
+
+## Addresses and ports
+
+<Field name="WEB_PORT" default="4319" type="number">
+  The port of the web app. Change it when another program already uses it.
+</Field>
+
+<Field name="INGEST_PORT" default="4318" type="number">
+  The port that receives data from your apps. Change it when an OpenTelemetry Collector already uses it.
+</Field>
+
+<Field name="PUBLIC_URL" type="string">
+  The address that people open in a browser, such as `https://vittas.example.com`, without a slash at the end. Set it when you run behind [HTTPS](/docs/self-hosting/https). Alert messages link back to Vittas and forgotten passwords are reset by email only when it is set, and AI assistants on the web need it.
+</Field>
+
+<Field name="PUBLIC_INGEST_URL" type="string">
+  The address that your apps send data to, such as `https://ingest.example.com`, without a slash at the end. The Connect page shows it. Without it, the page uses the address of the web app with `INGEST_PORT`.
+</Field>
+
+## People
+
+<Field name="ALLOW_SIGN_UP" default="true" type="boolean">
+  Whether anyone who can open the web app can create an account. With `false`, people need an invite link. The first account can always be created. See [accounts](/docs/self-hosting/accounts).
+</Field>
+
+## Data
+
+<Field name="INGEST_MEMORY_MB" default="256" type="number">
+  How much data, in MB, may wait in memory while the database is down or busy. With more, the receiver survives a longer outage. The process itself needs more than this: up to 480 MB while it waits for the database at the default, and up to 830 MB under high load.
+</Field>
+
+How long data is kept is not a variable. The person who installed Vittas changes it in the web app, at [**Server settings > Storage**](/docs/self-hosting/storage).
+
+## Other
+
+<Field name="TZ" default="UTC" type="string">
+  The time zone of alert messages, such as `Asia/Bangkok`. The web app always uses the time zone of the person who looks at it.
+</Field>
+
+<Field name="VITTAS_SECRET" type="string">
+  Signs sessions and invite links, and encrypts the passwords and API keys in the database. Use at least 32 characters, such as the output of `openssl rand -hex 32`. By default, the first start creates one and keeps it in the `data` volume.
+</Field>
+
+<Accordion title="What happens when the secret changes">
+  Everyone signs in again. Email and AI have to be set up again, because their keys can't be read any more. Invite links have to be copied again. AI assistants stay connected, and your apps keep sending, because API keys of projects don't depend on the secret.
+</Accordion>
+
+## Settings in the web app
+
+The rest is on the pages of Vittas, so nobody needs access to the server for it.
+
+| What | Where | Who |
+| --- | --- | --- |
+| [Email](/docs/alerts/email) | **Server settings > Email** | The person who installed Vittas |
+| [Days and disk space](/docs/self-hosting/storage) | **Server settings > Storage** | The person who installed Vittas |
+| [Export and import](/docs/self-hosting/export-and-import) | **Server settings > Export and import** | The person who installed Vittas |
+| [AI provider](/docs/ai/explanations) | **Organization settings > AI** | Owners and admins |
+| [Members](/docs/manage/members) | **Organization settings > Members** | Owners and admins |
+| [Destinations of messages](/docs/alerts/destinations) | **Organization settings > Notifications** | Owners and admins |
+| [API keys](/docs/manage/projects#api-keys) | **Settings > API keys** of the project | Owners and admins |
+| [Sampling](/docs/manage/sampling) | **Settings > Connect** of the project | Owners and admins |
+| [Health checks](/docs/manage/health-checks) | **Settings > General** of the project | Owners and admins |
+
+**Server settings** is in the account menu at the top right, and **Organization settings** is in the project menu at the top left. **Settings** of a project is in the main menu.

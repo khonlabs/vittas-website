@@ -1,0 +1,58 @@
+---
+title: "Search the logs of all your services"
+description: "Search what your apps wrote by text, level, service and time, open a line to read its values, and jump to the request that wrote it."
+---
+
+The **Logs** page has what every service of the project wrote, newest first. A line that was written during a request leads to that request, so you never have to match times by hand.
+
+Your app sends its logs through the SDK without setup. See [send logs](/docs/sdks/logs) if this page is empty.
+
+<Screenshot
+  name="logs"
+  height={900}
+  alt="The Logs page with a chart of errors, warnings and other logs over time, filters for the level, and a list of lines with their service"
+  caption="Logs of every service, newest first"
+/>
+
+## Search
+
+Type a part of the text, a value, or the name of a logger. A whole trace ID finds every log of that request, from all services. Then narrow it down:
+
+| Filter | Choices |
+| --- | --- |
+| Level | All, Info and up, Warnings and up, Errors |
+| Environment | One of your [environments](/docs/manage/environments), or all, when your project has several. With all, each line says where it was written |
+| Service | One of your services, or all |
+| Time | The [range](/docs/manage/account#time-ranges) at the top, or one bar of the chart |
+
+The bars above the list count what the search finds. Click a bar to see only the logs of that time, such as the moment when warnings began.
+
+Logs are never sampled. What your app wrote in the last 30 days is there, unless your installation [keeps data for another time](/docs/self-hosting/storage).
+
+## Open a line
+
+Click a line to see all of it:
+
+- The full text, also when it is long
+- The values that your app added, such as `userId`
+- The error with its stack trace, when the line has one
+- **Open the request that wrote this**, which opens the [trace](/docs/observe/traces) at the step that wrote the line
+- A link to the error in that request, when there was one
+
+The link works even when sampling left out the steps of the request. You then see its summary.
+
+## Read logs in other places
+
+- **A trace** shows the logs of that request below its timeline, and each step shows its own.
+- **An error** shows the last 20 logs before it happened. For an error outside of a request, **Open all logs around that time** leads to this page.
+- [**AI assistants**](/docs/ai/assistants) can search logs too.
+
+## Write logs that help
+
+A good line says what happened and has the values to find it again:
+
+```ts
+logger.warn({ orderId, attempt }, 'Payment was refused, trying again')
+```
+
+Then you can search for the order ID and see every line about it, from every service.

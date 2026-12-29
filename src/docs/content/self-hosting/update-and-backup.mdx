@@ -1,0 +1,131 @@
+---
+title: "Update, back up, restore and remove Vittas"
+description: "Update Vittas without losing data, move from its old name Vitthas, back up and restore the database with a script, reset a password, or remove it."
+---
+
+Your data lives in Docker volumes, so you can update, move or restart Vittas without losing it. Run every command on this page in the folder that has your `docker-compose.yml`.
+
+## Update
+
+Read what changed in the [releases](https://github.com/khonlabs/vittas-poc/releases) first. Vittas is still in development, so a new version may ask you to start over or to install a newer SDK in your apps.
+
+Then run the same two commands as for the installation. Unless the release says otherwise, your accounts, projects and traces stay.
+
+```sh
+curl -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
+docker compose up -d
+```
+
+- `docker compose images web` shows the version you run.
+- Connected apps need no change, and keep the SDK version they have. To move an app to a newer SDK, run the install command on **Settings > Connect** of the project again.
+
+<Warning>
+  An update can't be undone, because it upgrades the databases. [Export everything](/docs/self-hosting/export-and-import) first if you may want to go back.
+</Warning>
+
+### From before 0.15.0
+
+Since 0.15.0, every [environment](/docs/manage/environments) has issues of its own. This has two effects, once:
+
+- **Open issues are closed and come back.** The update resolves the open ones of the kinds Error, Repeated query and Waiting on another service. The problems that still happen open again as new issues, one for each environment, also those you had set to be ignored. A rule for new errors sends a message about them.
+- **Your alert rules watch all environments together**, as before. If your app runs in several, open each rule on **Alerts** and [choose one](/docs/alerts/rules#one-environment-or-all).
+
+## Move from Vitthas
+
+Vittas was called Vitthas up to version 0.11.0. The new `docker-compose.yml` does not update such an installation. It would start a second, empty one next to it.
+
+<Steps>
+  <Step title="Update to 0.11.0">
+    Download `docker-compose.yml` from [release 0.11.0](https://github.com/khonlabs/vittas-poc/releases/tag/v0.11.0), the last version with the old name, and run `docker compose up -d`.
+  </Step>
+  <Step title="Make an export">
+    Open **Server settings > Export and import**, choose a password and download the file.
+  </Step>
+  <Step title="Stop the old installation">
+    ```sh
+    docker compose -p vitthas down
+    ```
+
+    Its data stays, and the old `docker-compose.yml` starts it again. On a hosting panel, stop the old service and create a new one.
+  </Step>
+  <Step title="Start Vittas and import the file">
+    Download the new `docker-compose.yml`, run `docker compose up -d`, and press **Import an export** on the first page. If your `.env` has `VITTHAS_SECRET`, call it `VITTAS_SECRET` first.
+  </Step>
+  <Step title="Update your apps">
+    Install the SDK from **Settings > Connect** and copy the `.env` file again, both in the same deploy. The header is now `x-vittas-key`, and your API key stays the same.
+  </Step>
+  <Step title="Delete the old data">
+    Once everything is there:
+
+    ```sh
+    docker compose -p vitthas down --volumes
+    ```
+  </Step>
+</Steps>
+
+## Back up
+
+There are two ways. Both work while Vittas runs.
+
+|  | [Export](/docs/self-hosting/export-and-import) | Backup with a script |
+| --- | --- | --- |
+| How | A button in the web app | Two commands, which can run every night |
+| Traces, logs and metrics | Included | Left out |
+| Good for | Before an update, or for moving to another machine | Being able to go back to last night |
+
+For the script, run these. On Windows, use Git Bash or WSL, because PowerShell can damage the files.
+
+```sh
+docker compose exec -T postgres pg_dump -U vittas vittas > vittas.sql
+docker compose exec -T web sh -c 'echo "${VITTAS_SECRET:-$(cat /data/secret)}"' > vittas.secret
+```
+
+| File | What is in it |
+| --- | --- |
+| `vittas.sql` | Your accounts, projects, issues, alert rules and settings |
+| `vittas.secret` | The key that unlocks the passwords and API keys inside `vittas.sql` |
+
+Keep both files together, and keep them private. Without the secret, everyone signs in again, and email and AI have to be set up again.
+
+Traces, logs and metrics are not in this backup, because they expire anyway. After a restore, old issues open without their traces, and the usage pages start to count again.
+
+## Restore
+
+This is for the two files of the script. An export goes in [through the web app](/docs/self-hosting/export-and-import#import) instead.
+
+Put both files in an empty folder on the new machine, and run this there:
+
+```sh
+curl -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
+echo "VITTAS_SECRET='$(cat vittas.secret)'" >> .env
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -q -U vittas vittas < vittas.sql
+docker compose up -d
+```
+
+PostgreSQL starts alone on purpose. If everything started at once, Vittas would create empty tables first and the restore would fail.
+
+If you use your own domain, copy your `.env` and `docker-compose.override.yml` as well, and point the domains at the new machine.
+
+## Reset a forgotten password
+
+Everyone can press **Forgot your password?** on the sign-in page. With [email](/docs/alerts/email) and `PUBLIC_URL` set up, that sends a link.
+
+If you installed Vittas and there is no email yet, run this for your own account and open the link it prints:
+
+```sh
+docker compose exec web bun apps/web/dist/reset-password.js you@example.com
+```
+
+For someone else, create a reset link on **Organization settings > Members**. Every link works once, within 24 hours. See [members](/docs/manage/members#reset-a-password).
+
+## Stop or remove
+
+| Command | What it does |
+| --- | --- |
+| `docker compose down` | Stops Vittas and keeps your data |
+| `docker compose down --volumes` | Also deletes every account, project and trace. This can't be undone |
+
+<Accordion title="Updating from a version before 0.1.0">
+  Those versions used PostgreSQL 18, and PostgreSQL 19 can't open its data. Delete the old data with `docker compose down --volumes`, then start again. This removes every account, project and trace.
+</Accordion>

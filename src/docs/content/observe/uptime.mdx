@@ -1,0 +1,66 @@
+---
+title: "Know when your app stops answering"
+description: "Let Vittas call an address of your app every minute, see when it was down in the last 7 days, and get a message as soon as it stops answering."
+---
+
+Everything else in Vittas comes from your app, and an app that is down says nothing. On the **Uptime** page, Vittas calls an address of your app again and again, and keeps whether it answered and how long that took.
+
+<Screenshot
+  name="uptime"
+  height={700}
+  alt="The Uptime page with two addresses. Each has its status, how long it took to answer, a strip of the last 24 hours, and the share of checks of the last 7 days that it answered"
+  caption="Two addresses, one of which was down for a while"
+/>
+
+## Add an address
+
+You need to be an owner or admin of the project's organization.
+
+<Steps>
+  <Step title="Pick a good address">
+    Use one that only answers when your app works, such as `/health`. Calls to a path on the list of [health checks](/docs/manage/health-checks) don't count with the requests of your users. Calls to any other path do.
+  </Step>
+  <Step title="Choose how often">
+    Every minute, every 5 minutes or every 15 minutes.
+  </Step>
+  <Step title="Press Add address">
+    The first check runs within a few seconds.
+  </Step>
+  <Step title="Choose who gets a message">
+    Nobody does until you add an [alert rule](/docs/alerts/rules) from the **App is down** template. The page says so as long as there is none.
+  </Step>
+</Steps>
+
+## Read the list
+
+| What you see | Meaning |
+| --- | --- |
+| **Up**, **Down** or **Waiting** | The result of the latest check. Waiting means that there was none yet |
+| Answered in 48 ms | How long the latest check took, or why it failed and since when |
+| The strip | The last 24 hours in half hours. A red, taller bar has at least one failed check |
+| The percentage | The share of checks that worked in the last 7 days. It is rounded down, so 100% means that not one failed |
+
+When an address is down, the headline of the [Overview](/docs/observe/overview) says so before anything else.
+
+## What counts as up
+
+- The address answers with a **2xx status within 10 seconds**. Redirects are followed.
+- A check that fails is **tried again after 3 seconds**. Only when that fails too does it count as down.
+- Every check opens a new connection, so an expired certificate or a wrong DNS entry shows up as well.
+
+The checks call your app with the user agent `Vittas uptime check`. The results stay for 7 days. Time when Vittas itself was off shows as not checked, not as down.
+
+## Which addresses work
+
+| Address | Works |
+| --- | --- |
+| `https://api.example.com/health` | Yes |
+| `http://host.docker.internal:3000/health`, an app on the same machine | Yes, for organizations of the person who installed Vittas |
+| `http://localhost:3000/health` | No. `localhost` is the container of Vittas itself |
+| An address with a user name and password in it | No |
+
+## What it can't tell you
+
+- **Vittas calls from one place**, the server it runs on. When your app is on the same server and the server goes down, Vittas goes down with it and nobody gets a message.
+- **It only looks at the status**, not at what the answer says.
+- **There is no public status page.**

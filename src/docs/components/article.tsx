@@ -1,11 +1,10 @@
-import { use } from 'react'
 import { around, pathOf } from '../navigation'
-import { type Heading, loadPage } from '../pages'
+import { type Heading, usePage } from '../pages'
 import { DocsLink } from './docs-link'
 import { components } from './index'
 
 export function Article({ slug }: { slug: string }) {
-  const { default: Content, frontmatter, headings } = use(loadPage(slug)!)
+  const { default: Content, frontmatter, headings } = usePage(slug)
   const { previous, next } = around(slug)
   return (
     <>

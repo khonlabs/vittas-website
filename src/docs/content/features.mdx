@@ -1,0 +1,70 @@
+---
+title: "Everything Vittas can do"
+description: "A complete list of what Vittas does today, from traces, issues and deploys to uptime, alerts, AI, teams and storage, with a link to each guide."
+---
+
+This page lists what Vittas does today, grouped by what you want to do. Every item links to the page that explains it.
+
+## Find the cause
+
+- [**Overview**](/docs/observe/overview): one sentence about how your backend is doing, four numbers compared with the period before, the open issues, and a map of your services.
+- [**Issues**](/docs/observe/issues): problems that Vittas found by itself, grouped by the deploy that probably caused them.
+- [**Errors**](/docs/observe/errors): the same error in different requests counts as one, with its stack trace, the routes and versions it happens on, and the last logs before it.
+- [**Requests**](/docs/observe/requests): how many there are, how many fail, how long they take and how much they transfer, for each route and between your services. Filter by anything, and compare versions, routes or environments.
+- [**Traces**](/docs/observe/traces): every step of one request on a timeline, with what went wrong at the top, its logs, what your code measured, and how the process was doing at that time.
+- [**Logs**](/docs/observe/logs): search what your apps wrote, and jump from a line to its request.
+- [**Metrics**](/docs/observe/metrics): memory, processor use, garbage collection, database connections, and any number your app counts, each on a card with its trend, with the requests behind the highest values.
+- [**Deploys**](/docs/observe/deploys): each change of the running version compared with the one before it, by route and by layer. A rollback counts too.
+- [**Uptime**](/docs/observe/uptime): Vittas asks an address of your app every 1, 5 or 15 minutes, and shows when it didn't answer.
+- [**Sharing**](/docs/observe/sharing): send an issue, an error or a request as a link, as Markdown for an issue tracker, or as a public link that opens without an account.
+
+## Hear about it
+
+- [**Alert rules**](/docs/alerts/rules): response time, failure rate, new errors or an address that is down, for one project or all of them, and for one environment. Six templates to start from, and a preview of how often a rule would have fired.
+- [**Destinations**](/docs/alerts/destinations): add a webhook or email once, then pick it in any rule.
+- [**Webhooks**](/docs/alerts/webhooks): Slack, Discord, Google Chat or a server of your own. Failed messages are sent again.
+- [**Email**](/docs/alerts/email): for alerts, sign-up codes and forgotten passwords, through Resend, Nightmail, SendGrid, Mailgun, Postmark, Brevo, any SMTP server, or another HTTP API.
+
+## Use AI
+
+- [**AI explanations**](/docs/ai/explanations): the likely cause of an issue, where every claim links to its evidence. Use Claude, OpenAI, Gemini or a model you run yourself.
+- [**AI assistants**](/docs/ai/assistants): let Claude, ChatGPT, Claude Code, Codex and other apps that support MCP read your projects. Read-only, for the organizations you choose.
+
+## Connect your apps
+
+- **TypeScript and JavaScript**: SDKs for [Elysia](/docs/sdks/elysia), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Express](/docs/sdks/express), [Fastify](/docs/sdks/fastify) and [Koa](/docs/sdks/koa) that name every step of the framework, on Bun and Node.js.
+- [**Go**](/docs/sdks/go): the same for [Gin](/docs/sdks/gin), [chi](/docs/sdks/chi), [Echo](/docs/sdks/echo) and [Fiber](/docs/sdks/fiber).
+- **Python**: [FastAPI](/docs/sdks/fastapi), and [Django](/docs/sdks/django) with REST Framework and Ninja.
+- [**Spring Boot**](/docs/sdks/spring-boot): a starter that needs no change in your code.
+- [**Laravel**](/docs/sdks/laravel): a package that needs no change in your code.
+- [**Standard OpenTelemetry**](/docs/sdks/opentelemetry): hapi, .NET, Ruby, and any other language.
+- [**Services and background jobs**](/docs/sdks/services-and-jobs): queues, scheduled jobs and WebSocket messages have traces of their own, and can continue the trace of the request that started them.
+- [**GraphQL**](/docs/sdks/services-and-jobs#graphql): every operation is a route with its own numbers.
+- [**Databases**](/docs/sdks/databases): PostgreSQL, MySQL and Redis, everything over JDBC, and the ORMs on top of them.
+- [**Logs**](/docs/sdks/logs): what your app writes with its usual logger, at the step that wrote it.
+- [**Versions**](/docs/sdks/versions): the SDK finds out which commit or build is running, so a deploy shows up by itself.
+- [**Privacy**](/docs/sdks/privacy): bodies, headers, query strings and values in SQL never leave your app.
+
+## Manage it
+
+- [**Projects and API keys**](/docs/manage/projects): a separate key for each place your app runs, revoked in seconds. A project can move to another organization with all its data.
+- [**Environments**](/docs/manage/environments): staging and production in one project, each with its own numbers, issues and deploys.
+- [**Organizations and roles**](/docs/manage/members): owners, admins, and members who can only look.
+- [**Sampling**](/docs/manage/sampling): keep every failed and slow trace, and a share of the rest. Counts stay exact.
+- [**Health checks**](/docs/manage/health-checks): requests from uptime monitors are kept, but don't change your numbers.
+- [**Usage**](/docs/manage/usage): how much each organization and project stores, where it comes from, and a message before it reaches your limit.
+- [**Two views**](/docs/manage/account#normal-and-advanced): Normal for people who run a backend on the side, Advanced for people who read percentiles every day.
+
+## Run it yourself
+
+- [**One Compose file**](/docs/self-hosting/installation): nothing to build, on Linux, macOS and Windows, Intel and ARM.
+- [**HTTPS**](/docs/self-hosting/https): with Caddy included, or the proxy you already have.
+- [**Dokploy and Coolify**](/docs/self-hosting/dokploy-coolify): paste the file and add two domains.
+- [**Accounts**](/docs/self-hosting/accounts): anyone can sign up, or only people with an invite link.
+- [**Storage**](/docs/self-hosting/storage): how many days and how much of the disk to keep, with a preview of what a change deletes.
+- [**Export and import**](/docs/self-hosting/export-and-import): everything in one encrypted file, for a new server or another Vittas.
+- [**Backup and restore**](/docs/self-hosting/update-and-backup): every night with a script, while the system runs.
+
+<Note>
+  Want to know what Vittas does not do yet? See [limits](/docs/reference/limits).
+</Note>

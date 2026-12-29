@@ -1,0 +1,161 @@
+---
+title: "Trace a Fastify app with Vittas"
+description: "Install the Vittas SDK for Fastify 5 and see hooks, guards, body parsing, schema validation, handlers, services, queries and plugins by name."
+---
+
+The SDK for [Fastify](https://fastify.dev) 5 sends every step of your app to Vittas: hooks, guards, body parsing, schema validation, handlers, error handlers, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Fastify**, and copy the `.env` it shows into your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    <Tabs>
+
+    ```sh Bun
+    bun add http://localhost:4318/sdk/vittas-fastify-0.11.0.tgz
+    ```
+
+    ```sh Node.js
+    npm install http://localhost:4318/sdk/vittas-fastify-0.11.0.tgz
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Wrap your app before your first hook, plugin or route">
+    ```ts src/index.ts
+    import { vittas } from '@vittas/fastify'
+    import fastify from 'fastify'
+
+    const app = vittas(fastify())
+
+    app.get('/', async () => 'Hello')
+
+    await app.listen({ port: 3000 })
+    ```
+  </Step>
+  <Step title="Start your app and call it once">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself. On Node.js, start your app with `node --env-file=.env`.
+  </Step>
+</Steps>
+
+<Warning>
+  Call `vittas()` right after `fastify()`. Fastify doesn't show which hooks and routes were added before, so those would be missing.
+</Warning>
+
+Plugins are seen by themselves, whatever their encapsulation.
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Hooks, such as `onRequest`, `preHandler` and `onSend` | A step with the name of the function |
+| A hook that checks access | A guard, by its name |
+| Reading the body | `parse body`, when it takes 1 ms or longer |
+| The schema of a route | A step such as `validate body`, when it takes time or rejects the request |
+| Route handlers | A step with the method and path, or the name of the function |
+| Error handlers | A step with the name of the function |
+| Making the answer, `reply.view()` | A step when it takes 1 ms or longer |
+| Queries and outgoing requests | A step under whatever called them |
+
+A step of a plugin that has a prefix also shows that prefix, such as `/admin`, so you know where it was added.
+
+## Name your steps
+
+Functions show up with their own names, so give your hooks one:
+
+```ts
+app.addHook('onRequest', async function checkSession(request, reply) {
+  // ...
+})
+```
+
+A name such as `checkSession` or `requireAdmin` says that it is a guard. When the guess is wrong, say it yourself:
+
+```ts
+const app = vittas(fastify(), { layers: { checkStock: 'middleware' } })
+```
+
+Hooks without a name are only sent when they take 1 ms or longer. See [how guards are recognized](/docs/reference/sdk#layers).
+
+## Show your services
+
+Fastify has no service classes that the SDK could find, so wrap yours once.
+
+```ts
+import { traceService } from '@vittas/fastify'
+
+// An object, with the name to show
+export const orders = traceService({ find, create }, 'orders')
+
+// A class, including its static methods
+traceService(OrderService)
+```
+
+## Background jobs, queues and WebSocket messages
+
+Wrap each function that runs outside a request with `traceJob`. With `traceQueue`, a job of BullMQ also continues the trace of the request that added it.
+
+```ts
+import { traceJob, traceQueue } from '@vittas/fastify'
+
+export const receipts = traceQueue(new Queue('receipts'))
+
+new Worker('receipts', traceJob('receipts', async (job) => {
+  // ...
+}))
+
+app.get('/chat', { websocket: true }, (socket) => {
+  socket.on('message', traceJob('chat message', async (message) => {
+    // ...
+  }))
+})
+```
+
+A process without a web server calls `startVittas()` once first. See [services and background jobs](/docs/sdks/services-and-jobs).
+
+## GraphQL
+
+Every GraphQL request has the same URL. Wrap your schema, and each operation becomes a route of its own, such as `QUERY Feed`:
+
+```ts
+import { traceGraphQL } from '@vittas/fastify'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
+
+## See why a request was rejected
+
+When the schema of a route rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. This needs no setup, and what the caller sent never leaves your app.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `console` and pino, the logger of Fastify, work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk">
+    Every option, variable and function.
+  </Card>
+</Cards>

@@ -1,0 +1,191 @@
+---
+title: "Quickstart: from install to your first trace"
+description: "Install Vittas with Docker, create a project, connect your app in TypeScript, Go, Python, Java, PHP or another language, and open its first trace."
+---
+
+This guide takes you from an empty folder to the first trace of your own app. You run everything on one machine first. Later you can [move it to a server](/docs/self-hosting/installation) and [put it behind HTTPS](/docs/self-hosting/https).
+
+You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 2.24.4 or later, and a backend to connect. If you have no backend at hand, step 3 has sample data.
+
+<Steps>
+  <Step title="Start Vittas">
+    Run these commands in a terminal. In Windows PowerShell, write `curl.exe` instead of `curl`.
+
+    ```sh
+    mkdir vittas
+    cd vittas
+    curl -fLO https://github.com/khonlabs/vittas-poc/releases/latest/download/docker-compose.yml
+    docker compose up -d
+    ```
+
+    The first start downloads about 1.6 GB of images.
+  </Step>
+  <Step title="Create your account">
+    Open `http://localhost:4319` and fill in your name, email and a password of at least 10 characters. Then name your organization, which is the team that will see your projects.
+
+    <Warning>
+      Do this right after the start. The first account also manages the settings of the whole installation.
+    </Warning>
+
+    Used Vittas before? Press **Import an export** on this page to [bring your old installation](/docs/self-hosting/export-and-import) with you.
+  </Step>
+  <Step title="Name a project">
+    A project is a group of services that work together, such as an API and its workers. Type a name and continue.
+
+    To see what Vittas looks like with data in it, press **Try the sample data** instead. It creates a shop with a deploy that went wrong, which takes about 15 seconds. You can delete it at any time.
+  </Step>
+  <Step title="Add the address and key to your app">
+    Pick your framework on the page. Vittas shows an `.env` file with the address and a real API key already in it. Copy it into the `.env` of your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+
+    The key is shown once. If you lose it, press **Create a new one in this file** on the same page.
+  </Step>
+  <Step title="Install the SDK">
+    Your own Vittas serves the SDK, so the version always fits. Copy the commands from the page. They look like this:
+
+    <Tabs>
+
+    ```sh TypeScript
+    # Also nestjs, hono, express, fastify and koa. On Node.js, write npm install
+    bun add http://localhost:4318/sdk/vittas-elysia-0.11.0.tgz
+    ```
+
+    ```sh Go
+    # Also vittaschi, vittasecho and vittasfiber
+    go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
+    go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
+    go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@v0.11.0
+    ```
+
+    ```sh Python
+    # Or pip install, or poetry add
+    uv add http://localhost:4318/sdk/python/vittas-0.11.0-py3-none-any.whl
+    ```
+
+    ```kotlin Spring Boot
+    repositories {
+        mavenCentral()
+        maven {
+            url = uri("http://localhost:4318/sdk/maven")
+            setAllowInsecureProtocol(true)
+        }
+    }
+
+    dependencies {
+        implementation("io.github.khonlabs:vittas-spring-boot-starter:0.11.0")
+    }
+    ```
+
+    ```sh Laravel
+    composer config repositories.vittas composer http://localhost:4318/sdk/composer
+    composer config secure-http false
+    composer require vittas/laravel
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Add it to your code">
+    <Tabs>
+
+    ```ts Elysia
+    const app = new Elysia().use(vittas()) // before the first route
+    ```
+
+    ```ts NestJS
+    @Module({ imports: [VittasModule.forRoot()] })
+    export class AppModule {}
+    ```
+
+    ```ts Hono
+    const app = vittas(new Hono())
+    ```
+
+    ```ts Express
+    const app = vittas(express())
+    ```
+
+    ```ts Fastify
+    const app = vittas(fastify()) // before the first hook, plugin or route
+    ```
+
+    ```ts Koa
+    const app = vittas(new Koa())
+    ```
+
+    ```go Gin
+    r := gin.Default()
+    vittasgin.Use(r) // before the first route
+    ```
+
+    ```go chi, Echo, Fiber
+    r := vittaschi.NewRouter()            // instead of chi.NewRouter()
+    e := vittasecho.New()                 // instead of echo.New()
+    app := vittasfiber.New(fiber.Config{}) // instead of fiber.New()
+    ```
+
+    ```python FastAPI
+    app = vittas(FastAPI())
+    ```
+
+    ```python Django
+    INSTALLED_APPS = [
+        "vittas.django",  # first
+        # your apps
+    ]
+    ```
+
+    ```text Spring Boot, Laravel
+    Nothing. The package finds everything by itself.
+    ```
+
+    </Tabs>
+
+    The page of your framework has the full example: [Elysia](/docs/sdks/elysia), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Express](/docs/sdks/express), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Gin](/docs/sdks/gin), [chi](/docs/sdks/chi), [Echo](/docs/sdks/echo), [Fiber](/docs/sdks/fiber), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
+  </Step>
+  <Step title="Call your API once">
+    Start your app and send it a request. The page in Vittas changes by itself when the trace arrives, and has a button to open it.
+
+    ```sh
+    curl http://localhost:3000/
+    ```
+  </Step>
+</Steps>
+
+## If no trace arrives
+
+Press **I called it, but no trace arrived** on the page. It says what Vittas knows, such as a key that was never used. Then check these in order.
+
+- **Read the log of your app.** The SDK writes one line that starts with `[vittas]` when it can't send data, and says why.
+- **Test the address and key without your app.** This answers `200` when both are right, and `401` when the key is wrong or revoked.
+  ```sh
+  curl -i http://localhost:4318/v1/traces \
+    -H "x-vittas-key: vt_YOUR_API_KEY" \
+    -H "content-type: application/json" \
+    -d "{}"
+  ```
+- **Does your app run in Docker?** Then `localhost` means its own container. See [connect an app that runs in Docker](/docs/sdks/troubleshooting#your-app-runs-in-docker).
+
+## Next steps
+
+<Cards>
+  <Card title="Learn how it works" href="/docs/concepts">
+    Traces, layers, issues and the other words on the screens.
+  </Card>
+
+  <Card title="Set up alerts" href="/docs/alerts/rules">
+    Start from a template and send a test message.
+  </Card>
+
+  <Card title="Invite your team" href="/docs/manage/members">
+    Add an email, pick a role and share the link.
+  </Card>
+
+  <Card title="Name your own steps" href="/docs/sdks/services-and-jobs">
+    Show services and background jobs in your traces.
+  </Card>
+</Cards>

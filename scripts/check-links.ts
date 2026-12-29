@@ -1,4 +1,5 @@
-/** Fails when a link of the built site leads to a page or a heading that isn't there. */
+/** Fails when a link of the built site leads to a page, a file or a heading that isn't there. */
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = join(import.meta.dir, '../dist/client')
@@ -22,6 +23,7 @@ const broken = links.filter(({ from, href }) => {
   if (!/^[/#]/.test(href)) return false
   const [path, hash] = href.split('#')
   const page = ids.get(path || from)
+  if (!page && path.includes('.')) return !existsSync(join(ROOT, path))
   return !page || (hash && !page.has(decodeURIComponent(hash)))
 })
 for (const { from, href } of broken) console.error(`${from} links to ${href}, which doesn't exist`)

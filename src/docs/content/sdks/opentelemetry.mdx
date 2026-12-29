@@ -1,0 +1,120 @@
+---
+title: "Connect any app with standard OpenTelemetry"
+description: "Send traces, logs and metrics to Vittas from hapi, Flask, .NET, Ruby or any other app that has an OpenTelemetry SDK, over OTLP and HTTP."
+---
+
+Vittas receives standard OpenTelemetry, so any app that has an OpenTelemetry SDK can connect. You set three variables, and often change no code. If there is a [Vittas SDK](/docs/sdks/overview) for your framework, use that one, because it shows more.
+
+## Set the address and key
+
+Open **Settings > Connect**, pick **OpenTelemetry**, and copy the `.env` it shows.
+
+```sh .env
+OTEL_SERVICE_NAME=my-api
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+
+# Change this with every deploy, so you can tell which version a problem started in
+OTEL_RESOURCE_ATTRIBUTES=service.version=1.0.0
+```
+
+<Warning>
+  Vittas speaks OTLP over HTTP, not gRPC. Some SDKs use gRPC unless you tell them otherwise. For those, also set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
+</Warning>
+
+## hapi and other Node.js frameworks
+
+Install OpenTelemetry and start your app with one more flag. Your code stays as it is.
+
+<Tabs>
+
+```sh Bun
+bun add @opentelemetry/api @opentelemetry/auto-instrumentations-node
+bun --preload @opentelemetry/auto-instrumentations-node/register app.js
+```
+
+```sh Node.js
+npm install @opentelemetry/api @opentelemetry/auto-instrumentations-node
+node --env-file=.env --require @opentelemetry/auto-instrumentations-node/register app.js
+```
+
+</Tabs>
+
+It also works with the frameworks that have a Vittas SDK, but shows less of them.
+
+## Flask and other Python frameworks
+
+FastAPI and Django have [their own SDK](/docs/sdks/fastapi). This works for Flask, Litestar and others. The [OpenTelemetry guide for Python](https://opentelemetry.io/docs/zero-code/python/) has the details.
+
+```sh
+pip install opentelemetry-distro opentelemetry-exporter-otlp
+opentelemetry-bootstrap -a install
+```
+
+```sh
+export OTEL_SERVICE_NAME=my-api
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+opentelemetry-instrument python app.py
+```
+
+## Any other language
+
+Follow the guide for your language on [opentelemetry.io](https://opentelemetry.io/docs/languages/), and give its OTLP exporter the values above. Every exporter needs the same three things:
+
+| Setting | Value |
+| --- | --- |
+| Protocol | OTLP over HTTP, as protobuf or JSON |
+| Address | Your receiver, such as `http://localhost:4318`. Traces go to `/v1/traces`, logs to `/v1/logs`, metrics to `/v1/metrics` |
+| Header | `x-vittas-key` with your API key |
+
+## With an OpenTelemetry Collector
+
+If your apps already send to a Collector, let it send a copy to Vittas:
+
+```yaml otel-collector.yaml
+exporters:
+  otlphttp/vittas:
+    endpoint: http://localhost:4318
+    headers:
+      x-vittas-key: vt_YOUR_API_KEY
+
+service:
+  pipelines:
+    traces:
+      exporters: [otlphttp/vittas]
+    logs:
+      exporters: [otlphttp/vittas]
+    metrics:
+      exporters: [otlphttp/vittas]
+```
+
+Add the exporter to the pipelines you already have. A Collector also listens on port 4318 by default, so on the same machine, [move the receiver of Vittas](/docs/self-hosting/configuration#addresses-and-ports) to another port.
+
+<Warning>
+  Don't sample in your app or in the Collector. Vittas counts what it receives, so requests that were dropped on the way are missing from every number. Let Vittas [choose which traces to keep](/docs/manage/sampling) instead.
+</Warning>
+
+## How Vittas reads your data
+
+Vittas follows the OpenTelemetry semantic conventions. The better your instrumentation follows them, the more you see.
+
+| What you send | What Vittas makes of it |
+| --- | --- |
+| A span of kind server | A request |
+| A span of kind consumer | A job |
+| A span with `db.system.name` | A database step |
+| A span of kind client or producer | A call to another service |
+| `express.type`, `fastify.type`, `nestjs.type`, `koa.type` | Middleware or handler |
+| Any other span | Business code |
+| `http.route` | The name of the route. Without it, different URLs can't be grouped |
+| `service.version` | The version, to compare before and after a deploy |
+| `deployment.environment.name` | The [environment](/docs/manage/environments), such as `production`. Without it, `default` |
+| An `exception` event on a span | An error, with its stack trace |
+
+To name a step yourself, set the attribute `fw.layer` to `middleware`, `guard`, `pipe`, `handler`, `provider`, `db` or `external` on a span. `fw.name` sets the name of the framework.
+
+<Tip>
+  Vittas knows the names of these frameworks and shows others as you send them: NestJS, Express, Fastify, Hono, Elysia, Koa, hapi, H3, AdonisJS, FastAPI, Django REST Framework, Django Ninja, Flask, Starlette, Litestar, BlackSheep, Gin, Fiber, Echo, Chi, ASP.NET Core, Laravel and Spring Boot.
+</Tip>

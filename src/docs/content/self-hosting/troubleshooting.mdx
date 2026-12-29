@@ -1,0 +1,97 @@
+---
+title: "Fix problems with your installation"
+description: "Find out why Vittas doesn't start or behaves oddly: ports, images, ClickHouse, sign-in behind a proxy, a full receiver or disk, missing alerts and AI."
+---
+
+Start with two commands in the folder of your `docker-compose.yml`. The first shows which service has a problem, and the second shows why.
+
+```sh
+docker compose ps -a
+docker compose logs
+```
+
+Every service must be up, except `migrate`, which ends with `Exited (0)`. The logs of `web`, `ingest` and `worker` have one JSON object per event.
+
+For an app that runs but sends nothing, see [SDK troubleshooting](/docs/sdks/troubleshooting).
+
+## Starting
+
+<Accordion title="Port is already allocated">
+  Another program uses port 4319 or 4318. Set `WEB_PORT` or `INGEST_PORT` in `.env` to a free one, then run `docker compose up -d` again. An OpenTelemetry Collector on the same machine often uses 4318.
+</Accordion>
+
+<Accordion title="The image can't be pulled">
+  The network must reach both `ghcr.io` and `docker.io`. Check for a company proxy or a firewall in between.
+</Accordion>
+
+<Accordion title="ClickHouse keeps restarting">
+  Its processor must support x86-64-v3 or ARMv8.2. Most computers since 2015 do, but a Raspberry Pi 4 does not. In a virtual machine, set the CPU type to `host`, because the default type often hides what the processor can do.
+</Accordion>
+
+<Accordion title="Compose doesn't understand the file">
+  Check `docker compose version`. You need 2.24.4 or later, also for the `!reset` and `!override` lines on the [HTTPS](/docs/self-hosting/https) page.
+</Accordion>
+
+## Signing in
+
+<Accordion title="Signing in fails behind a proxy">
+  `PUBLIC_URL` must be exactly the address in your browser, with `https://`. The proxy must also pass the original `Host` header through.
+</Accordion>
+
+<Accordion title="Signing in worked before HTTPS, and now it doesn't">
+  With `https://` in `PUBLIC_URL`, the session cookie is only sent over HTTPS. Open the domain instead of the plain address with a port.
+</Accordion>
+
+<Accordion title="I forgot my password">
+  Press **Forgot your password?** on the sign-in page. With [email](/docs/alerts/email) and `PUBLIC_URL` set up, it sends you a link. Without them, ask the person who installed Vittas for one.
+
+  If that person is you, run this with your own email, and open the link it prints:
+
+  ```sh
+  docker compose exec web bun apps/web/dist/reset-password.js you@example.com
+  ```
+</Accordion>
+
+<Accordion title="New people can't create an account">
+  With `ALLOW_SIGN_UP=false`, they need an [invite link](/docs/manage/members#invite-people). With email set up, they have to enter the code that Vittas sent to their address, so check that [the test email](/docs/alerts/email) arrives.
+</Accordion>
+
+<Accordion title="An invited person can't open the link">
+  The link starts with the address you had open when you copied it. With `localhost`, it only works on your own machine. Open Vittas at an address the other person can reach, then copy the link again.
+</Accordion>
+
+## Receiving data
+
+<Accordion title="ingest warns that it can't write to ClickHouse">
+  The data waits in memory and is written when ClickHouse is back. Nothing is lost or counted twice. Don't restart `ingest` in the meantime, because what waits in memory would be gone.
+</Accordion>
+
+<Accordion title="ingest warns that it is full">
+  ClickHouse was down for long or can't keep up. Apps get a `503` and send again by themselves, but they don't hold on to their data forever. If this happens often while the database is healthy, raise `INGEST_MEMORY_MB` in `.env`.
+</Accordion>
+
+<Accordion title="The disk fills up">
+  **Server settings > Storage** shows what takes the space and what is free, and changes [how long data is kept](/docs/self-hosting/storage). **Organization settings > Usage** shows which project it comes from. To store less without losing days, lower the [share of normal traces](/docs/manage/sampling) a project keeps.
+
+  A disk that is completely full can also keep ClickHouse from deleting, because it writes a little for that. Free some space first, for example with `docker image prune`, then lower the limit.
+</Accordion>
+
+## Alerts and AI
+
+<Accordion title="An alert doesn't arrive">
+  The Alerts page shows the reason under the destinations of the rule. If it says that there is not enough data, there were too few requests in that time. See [how a rule is checked](/docs/alerts/rules#how-a-rule-is-checked).
+
+  A webhook or mail server on the same machine needs `host.docker.internal` in its address instead of `localhost`.
+</Accordion>
+
+<Accordion title="An AI assistant can't connect">
+  Open `https://your-domain/.well-known/oauth-protected-resource/mcp` from outside of your network. It has to answer with JSON whose `resource` is exactly the address you entered. A login page in front of Vittas, such as Cloudflare Access, keeps assistants out.
+</Accordion>
+
+<Accordion title="An AI explanation never finishes">
+  Run `docker compose logs worker`. A model on a CPU takes minutes for each issue, and Vittas stops waiting after 10 minutes.
+</Accordion>
+
+## Still stuck
+
+[Open an issue on GitHub](https://github.com/khonlabs/vittas-poc/issues) with the output of `docker compose logs`. Read it first and remove anything private.

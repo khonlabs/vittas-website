@@ -1,0 +1,137 @@
+---
+title: "Fix an app that sends no traces, logs or metrics"
+description: "Find out why your app shows nothing in Vittas: read the SDK's own messages, test the key, connect from Docker, and see why a step is missing."
+---
+
+When something your app does is missing in Vittas, the log of your app is the first place to look. The SDK writes a line that starts with `[vittas]` when you have to do something, and stays quiet otherwise. In PHP, look in the log of PHP itself, not in the one of Laravel.
+
+## What the SDK says
+
+| Message | What to do |
+| --- | --- |
+| `No API key is set, so nothing is sent` | Copy the `.env` from **Settings > Connect**. On Node.js, start your app with `node --env-file=.env`. In Python, Go and Java, the file has to be in the folder where your app runs. In Laravel, run `php artisan config:cache` when you cache your settings |
+| `The API key is wrong or has been revoked` | Create a new key on **Settings > API keys** and replace the old one |
+| `Cannot send data to ...` | Vittas isn't running, or the address is wrong for the place your app runs in. Your app keeps working |
+| `... answered HTTP 503` | The receiver has too much waiting. The data is sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
+| `... answered HTTP 404` | Something else listens at this address, or your proxy doesn't know the receiver yet. Compare it with the address on **Settings > Connect** |
+| `More data is waiting ... than the app should keep in memory` | Vittas was away for too long, so new data is dropped until it is back |
+| `This app already sets up OpenTelemetry` | The SDK only adds framework steps, and they go where your own setup sends them |
+| `Routes that were added before vittasgin.Use are not measured` | Call `vittasgin.Use` right after `gin.New()` or `gin.Default()` |
+| `Sending data works again` | Nothing. The problem is over |
+
+Each problem is reported once, not for every batch.
+
+## Test the address and key
+
+This sends an empty batch, so it adds nothing to your project. Run it from the machine or container that your app runs in.
+
+```sh
+curl -i http://localhost:4318/v1/traces \
+  -H "x-vittas-key: vt_YOUR_API_KEY" \
+  -H "content-type: application/json" \
+  -d "{}"
+```
+
+| Answer | Meaning |
+| --- | --- |
+| `200` | Both are right. The problem is in how your app is started |
+| `401` | The key is wrong or revoked |
+| No answer | Nothing listens at this address, or a firewall is in between |
+
+## Your app runs in Docker
+
+Inside a container, `localhost` means the container itself. Use `host.docker.internal` when Vittas runs on the same machine:
+
+```sh .env
+OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318
+```
+
+Linux doesn't know that name by itself, so add it to the service of your app:
+
+```yaml docker-compose.yml
+services:
+  api:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+```
+
+Check that the variables reach the container too. An `.env` file next to a Compose file isn't passed on by itself, so use `env_file: .env` or `environment:`.
+
+## The SDK can't be installed
+
+<Accordion title="Composer says that the configuration does not allow connections to http">
+  Composer refuses an address without HTTPS, also `localhost`. Use HTTPS, or allow it for this app with `composer config secure-http false`.
+</Accordion>
+
+<Accordion title="Go says that the module or its checksum can't be found">
+  Go asked the public servers, which don't know the SDK. Run the two `go env -w` lines from **Settings > Connect** again, and check with `go env GOPROXY GONOSUMDB`. Your CI and your Dockerfile need [both values](/docs/sdks/go#install) too.
+</Accordion>
+
+<Accordion title="Maven says that the repository is blocked">
+  Maven refuses an address without HTTPS, except `localhost`. Use HTTPS, or [allow the address in your settings](/docs/sdks/spring-boot#maven-and-an-address-without-https).
+</Accordion>
+
+<Accordion title="The download works on your machine, but not while an image is built">
+  During a build, `localhost` is the build container. Use an address that it can reach, such as `host.docker.internal` or the domain of your receiver.
+</Accordion>
+
+## Something is missing
+
+<Accordion title="Traces arrive, but no logs or metrics">
+  The SDK sends all three. Check that no variable turns one off, such as `OTEL_LOGS_EXPORTER=none`. With standard OpenTelemetry, check that your setup has an exporter for logs and one for metrics.
+</Accordion>
+
+<Accordion title="Some routes of an Elysia app are missing">
+  Move `.use(vittas())` to the first line. The SDK only sees the routes that follow it.
+</Accordion>
+
+<Accordion title="Some hooks or routes of a Fastify app are missing">
+  Call `vittas()` right after `fastify()`, before your first hook, plugin or route.
+</Accordion>
+
+<Accordion title="A router of a chi app only shows its route">
+  Make it with `vittaschi.NewRouter()`, also when you mount it on another router.
+</Accordion>
+
+<Accordion title="Every request shows twice">
+  Something else measures requests too. Remove `@hono/otel`, in Go `otelgin`, `otelhttp` and similar middleware, and in Laravel your own setup of OpenTelemetry. In Hono, wrap only the app that gets the requests, not the ones you add with `app.route()`.
+</Accordion>
+
+<Accordion title="A Spring Boot app shows no requests">
+  The SDK doesn't measure requests to Spring WebFlux, and says so when your app starts. Apps with Spring MVC show all of them.
+</Accordion>
+
+<Accordion title="A Django app shows nothing while you run a command or its tests">
+  Commands of Django such as `migrate` and `shell`, and the tests of an app, send nothing on purpose. Requests to `runserver` do show up. Your own commands show up when you make their work a [job](/docs/sdks/django#commands-and-schedules).
+</Accordion>
+
+<Accordion title="A Laravel app shows nothing after you installed the package">
+  Laravel keeps your settings and your code in memory. Run `php artisan config:cache` when you cache your settings, `php artisan queue:restart` for queue workers, and `php artisan octane:reload` with Octane.
+</Accordion>
+
+<Accordion title="A Python app shows nothing behind uWSGI">
+  Start uWSGI with `--enable-threads --lazy-apps`. Without them, nothing in your app can run in the background.
+</Accordion>
+
+<Accordion title="A service or a small step doesn't show">
+  Steps such as services are left out when they end within 1 ms, don't fail and call nothing else. In most frameworks you also have to [name your services](/docs/sdks/services-and-jobs#services) once.
+</Accordion>
+
+<Accordion title="A database doesn't show">
+  Check the [lowest version](/docs/sdks/databases) of its library. In Go, [connect with the package of the SDK](/docs/sdks/go#measure-your-databases). For other databases, name the service that calls them.
+</Accordion>
+
+<Accordion title="A step has the wrong layer">
+  The SDK goes by the name of a function when the framework doesn't say what it is for. Correct it with the `layers` option in [TypeScript](/docs/reference/sdk#layers), [Python](/docs/reference/sdk-python#layers), [Go](/docs/reference/sdk-go#layers), [PHP](/docs/reference/sdk-php#layers) or [Java](/docs/reference/sdk-java#layers).
+</Accordion>
+
+<Accordion title="A new version doesn't show up as a deploy">
+  See [versions](/docs/sdks/versions#when-a-deploy-does-not-show-up).
+</Accordion>
+
+<Accordion title="A request is counted, but its steps are gone">
+  [Sampling](/docs/manage/sampling) kept only a summary of it. By default every trace is kept, so check the settings of the project.
+</Accordion>
+
+## Turn the SDK off
+
+Set `OTEL_SDK_DISABLED=true`. Your app then runs as if the SDK weren't there.
