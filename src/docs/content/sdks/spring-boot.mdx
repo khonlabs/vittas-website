@@ -60,8 +60,27 @@ It needs Java 17 or later, and works with Tomcat and Jetty, and with virtual thr
 
     The lines for Gradle mean the same in `build.gradle`.
   </Step>
-  <Step title="Start your app and call it once">
-    The request shows up in Vittas about a second later. When something is missing, the SDK says so once in your terminal, and your app runs as usual.
+  <Step title="Start your app">
+    <Tabs>
+
+    ```sh Maven
+    ./mvnw spring-boot:run
+    ```
+
+    ```sh Gradle
+    ./gradlew bootRun
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Call it, and look for the request">
+    Call any address of your app, such as:
+
+    ```sh
+    curl http://localhost:8080/orders
+    ```
+
+    Open **Requests** in Vittas. The request is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
@@ -82,6 +101,121 @@ Maven refuses an address without HTTPS, except `localhost`. To use one anyway, s
     </mirror>
   </mirrors>
 </settings>
+```
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The sleep stands for your database. Nothing in it is from Vittas, because the starter finds all of it by itself. The rules of `NewOrder` need `spring-boot-starter-validation`.
+
+<Tabs>
+
+```java OrderController.java
+package com.example.shop;
+
+import jakarta.validation.Valid;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class OrderController {
+  private final OrderService orders;
+
+  OrderController(OrderService orders) {
+    this.orders = orders;
+  }
+
+  @PostMapping("/orders")
+  @ResponseStatus(HttpStatus.CREATED)
+  Map<String, String> create(@Valid @RequestBody NewOrder order) throws InterruptedException {
+    return Map.of("id", orders.create(order), "item", order.item());
+  }
+}
+```
+
+```java OrderService.java
+package com.example.shop;
+
+import org.springframework.stereotype.Service;
+
+@Service
+public class OrderService {
+  public String create(NewOrder order) throws InterruptedException {
+    Thread.sleep(20); // Your database
+    return "ord_1";
+  }
+}
+```
+
+```java NewOrder.java
+package com.example.shop;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+
+public record NewOrder(@NotBlank String item, @Positive double amount) {}
+```
+
+```java RequireUserFilter.java
+package com.example.shop;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+@Component
+class RequireUserFilter extends OncePerRequestFilter {
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+    if (request.getHeader("Authorization") == null) {
+      response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+      return;
+    }
+    chain.doFilter(request, response);
+  }
+}
+```
+
+</Tabs>
+
+Send it an order:
+
+```sh
+curl http://localhost:8080/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders                request   23.3 ms   201
+  RequireUserFilter         guard     0.05 ms
+  NewOrder (body)           pipe      0.9 ms
+  OrderController.create    handler   20.6 ms
+    OrderService.create     provider  20.2 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace says why:
+
+```text POST /orders
+POST /orders                           request     29.3 ms   400
+  RequireUserFilter                    guard       0.1 ms
+  NewOrder (body)                      pipe        11.8 ms   amount: Positive
+  ExceptionHandlerExceptionResolver    middleware  1.8 ms
+  DefaultHandlerExceptionResolver      middleware  1.5 ms
+  BasicErrorController.error           handler     1.6 ms
+  write response                       request     3.7 ms
 ```
 
 ## What you see
@@ -216,5 +350,9 @@ An app on Spring Boot 3.5 with the starter of OpenTelemetry needs [its BOM](http
 
   <Card title="Every method" href="/docs/reference/sdk-java">
     The class `Vittas` with its counters, jobs and traces.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 </Cards>

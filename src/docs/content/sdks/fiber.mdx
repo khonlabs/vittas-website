@@ -43,9 +43,9 @@ The SDK for [Fiber](https://gofiber.io) 3.6 or later sends every step of your ap
     )
 
     func main() {
-    	defer vittas.Flush()
+    	defer vittas.Flush() // [!code highlight]
 
-    	app := vittasfiber.New(fiber.Config{}) // instead of fiber.New()
+    	app := vittasfiber.New(fiber.Config{}) // instead of fiber.New() [!code highlight]
 
     	app.Get("/", func(c fiber.Ctx) error { return c.SendString("Hello") })
     	app.Listen(":3000")
@@ -54,12 +54,113 @@ The SDK for [Fiber](https://gofiber.io) 3.6 or later sends every step of your ap
 
     It gives a normal `*fiber.App`. `vittasfiber.NewWithCustomCtx` takes the place of `fiber.NewWithCustomCtx`.
   </Step>
-  <Step title="Start your app and call it once">
-    The request shows up in Vittas about a second later.
+  <Step title="Start your app">
+    ```sh
+    go run .
+    ```
+
+    The SDK reads the `.env` of the folder that you start your app in.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
 Apps that you mount on it are measured too. The other way around, an app of `vittasfiber.New` is not measured when you mount it on one that `fiber.New` made.
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The wait stands for your database. It uses [validator](https://github.com/go-playground/validator) for the rules of the body.
+
+```go main.go
+package main
+
+import (
+	"context"
+	"time"
+
+	"github.com/go-playground/validator/v10"
+	"github.com/gofiber/fiber/v3"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittasfiber"
+)
+
+type Order struct {
+	Item   string  `json:"item" validate:"required"`
+	Amount float64 `json:"amount" validate:"gt=0"`
+}
+
+type structValidator struct{ validate *validator.Validate }
+
+func (v structValidator) Validate(out any) error { return v.validate.Struct(out) }
+
+func requireUser(c fiber.Ctx) error {
+	if c.Get("Authorization") == "" {
+		return fiber.NewError(fiber.StatusUnauthorized, "Sign in first")
+	}
+	return c.Next()
+}
+
+func saveOrder(ctx context.Context, order Order) (id string, err error) {
+	defer vittas.Trace(&ctx, &err)() // [!code highlight]
+	time.Sleep(20 * time.Millisecond) // Your database
+	return "ord_1", nil
+}
+
+func createOrder(c fiber.Ctx) error {
+	var order Order
+	if err := c.Bind().Body(&order); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+	id, err := saveOrder(c, order)
+	if err != nil {
+		return err
+	}
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"id": id, "item": order.Item})
+}
+
+func main() {
+	defer vittas.Flush() // [!code highlight]
+
+	app := vittasfiber.New(fiber.Config{ // [!code highlight]
+		StructValidator: structValidator{validator.New()},
+	})
+
+	app.Post("/orders", requireUser, createOrder)
+	app.Listen(":3000")
+}
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders     request   20.8 ms   201
+  requireUser    guard     0.02 ms
+  createOrder    handler   20.7 ms
+    saveOrder    provider  20.4 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace ends where the order was rejected:
+
+```text POST /orders
+POST /orders         request  0.3 ms    400
+  requireUser        guard    0.05 ms
+  createOrder        handler  0.2 ms
+    Order (rules)    pipe     0.03 ms   Amount: gt
+```
 
 ## What you see
 
@@ -108,5 +209,9 @@ vittasfiber.TraceClient(payments.FasthttpClient())
 
   <Card title="Every function" href="/docs/reference/sdk-go">
     All options, functions and packages.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 </Cards>

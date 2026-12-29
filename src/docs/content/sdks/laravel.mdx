@@ -39,12 +39,144 @@ It needs PHP 8.2 or later, and works with PHP-FPM, Octane and `php artisan serve
     php artisan octane:reload  # with Octane
     ```
   </Step>
-  <Step title="Call your app once">
-    The request shows up in Vittas about a second later. When something is missing, the package says so once in the log of PHP, and your app runs as usual.
+  <Step title="Start your app">
+    ```sh
+    php artisan serve
+    ```
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:8000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, the package says why in the log of PHP, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
   </Step>
 </Steps>
 
 The package stays off while your tests run.
+
+## A full example
+
+An endpoint with a guard, a validated body and a service. The sleep stands for your database. If your app has no `routes/api.php` yet, `php artisan install:api` makes one.
+
+<Tabs>
+
+```php OrderController.php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\NewOrder;
+use App\Services\OrderService;
+
+class OrderController extends Controller
+{
+    public function store(NewOrder $request, OrderService $orders)
+    {
+        return response()->json($orders->create($request->validated()), 201);
+    }
+}
+```
+
+```php OrderService.php
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Sleep;
+use Vittas\Laravel\Vittas;
+
+class OrderService
+{
+    public function create(array $order): array
+    {
+        return Vittas::trace('save the order', function () use ($order) { // [!code highlight]
+            Sleep::for(20)->milliseconds(); // Your database
+
+            return ['id' => 'ord_1', ...$order];
+        });
+    }
+}
+```
+
+```php NewOrder.php
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class NewOrder extends FormRequest
+{
+    public function rules(): array
+    {
+        return ['item' => 'required|string', 'amount' => 'required|numeric|gt:0'];
+    }
+}
+```
+
+```php RequireUser.php
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+
+class RequireUser
+{
+    public function handle(Request $request, Closure $next)
+    {
+        abort_unless($request->bearerToken(), 401, 'Sign in first');
+
+        return $next($request);
+    }
+}
+```
+
+```php routes/api.php
+<?php
+
+use App\Http\Controllers\OrderController;
+use App\Http\Middleware\RequireUser;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/orders', [OrderController::class, 'store'])->middleware(RequireUser::class);
+```
+
+</Tabs>
+
+The classes go where their namespace says, such as `app/Services/OrderService.php`.
+
+Send it an order:
+
+```sh
+curl http://localhost:8000/api/orders \
+  -H "authorization: Bearer me" \
+  -H "accept: application/json" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /api/orders
+POST /api/orders           request   26.1 ms   201
+  boot the app             request   3.9 ms
+  RequireUser              guard     0.01 ms
+  NewOrder                 pipe      0.5 ms
+  OrderController@store    handler   20.6 ms
+    save the order         provider  20.3 ms
+```
+
+Now send `"amount":-2`. The answer is 422, and the trace ends where the order was rejected:
+
+```text POST /api/orders
+POST /api/orders    request  10.6 ms   422
+  boot the app      request  3.7 ms
+  RequireUser       guard    0.01 ms
+  NewOrder          pipe     3.0 ms    amount: gt
+```
 
 ## What you see
 
@@ -181,5 +313,9 @@ A request has its answer before anything is sent. Until then, the package took 0
 
   <Card title="Every function" href="/docs/reference/sdk-php">
     All settings and the class `Vittas`.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
   </Card>
 </Cards>
