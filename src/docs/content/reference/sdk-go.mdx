@@ -10,9 +10,9 @@ The SDK for Go is a set of modules under `github.com/khonlabs/vittas-poc/sdks/go
 | Package | What it has | For |
 | --- | --- | --- |
 | `vittas` | The functions on this page | Every app |
-| `vittasgin` | `Use(engine, options...)` | Gin 1.11 or later |
+| `vittasgin` | `Use(engine, options...)`, `Views(renderer)` | Gin 1.11 or later |
 | `vittasfiber` | `New(config, options...)`, `NewWithCustomCtx(newContext, config, options...)`, `TraceClient(client)` | Fiber 3.6 or later |
-| `vittasecho` | `New(options...)`, `NewWithConfig(config, options...)` | Echo 5.2 or later |
+| `vittasecho` | `New(options...)`, `NewWithConfig(config, options...)`, `Rules(validator)`, `Views(renderer)` | Echo 5.2 or later |
 | `vittaschi` | `NewRouter(options...)` | chi 5.2 or later |
 | `vittaspgx` | `New(ctx, url)`, `NewWithConfig(ctx, config)`, `Tracer{}` | pgx 5.8 or later |
 | `vittassql` | `Open(driver, url)`, `OpenDB(connector)` | `database/sql`, GORM, sqlx, Ent |

@@ -241,6 +241,14 @@ VittasModule.forRoot({ metrics: false })
 new Elysia().use(vittas({ metrics: false }))
 ```
 
+```ts Next.js
+export const { register, onRequestError } = vittas({ metrics: false })
+```
+
+```ts TanStack Start
+export default vittas(handler, { metrics: false })
+```
+
 ```python FastAPI
 vittas(FastAPI(), metrics=False)
 ```

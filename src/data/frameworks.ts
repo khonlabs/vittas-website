@@ -77,6 +77,25 @@ const app = new Elysia().use(vittas())`,
       },
       wrapped('fastify', 'Fastify', "import fastify from 'fastify'", 'fastify()'),
       wrapped('koa', 'Koa', "import Koa from 'koa'", 'new Koa()'),
+      {
+        id: 'nextjs',
+        name: 'Next.js',
+        file: 'instrumentation.ts',
+        code: `import { vittas } from '@vittas/nextjs'
+
+export const { register, onRequestError } = vittas()`,
+        added: [1, 3],
+      },
+      {
+        id: 'tanstack-start',
+        name: 'TanStack Start',
+        file: 'src/server.ts',
+        code: `import handler from '@tanstack/react-start/server-entry'
+import { vittas } from '@vittas/tanstack-start'
+
+export default vittas(handler)`,
+        added: [2, 4],
+      },
     ],
   },
   {

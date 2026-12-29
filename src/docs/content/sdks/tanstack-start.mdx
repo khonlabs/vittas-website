@@ -1,0 +1,311 @@
+---
+title: "Trace a TanStack Start app with Vittas"
+description: "Install the Vittas SDK for TanStack Start and see middleware, guards, loaders, server functions, server routes, pages and queries by name."
+---
+
+The SDK for [TanStack Start](https://tanstack.com/start) sends every step of your app to Vittas: middleware, guards, `beforeLoad`, loaders, server functions, server routes, the drawing of pages, services, database queries and outgoing requests. It also sends logs and metrics. It works with version 1.169 or later on React, on Bun and on Node.js 22.15 or later.
+
+Your app has to run on a server that stays up, with or without Nitro. On Cloudflare Workers the SDK does nothing.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **TanStack Start**, and copy the `.env` it shows into your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-app
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    ```install
+    @vittas/tanstack-start
+    ```
+  </Step>
+  <Step title="Wrap the entry of your server">
+    Create this file, or wrap what yours exports.
+
+    ```ts src/server.ts
+    import handler from '@tanstack/react-start/server-entry'
+    import { vittas } from '@vittas/tanstack-start' // [!code highlight]
+
+    export default vittas(handler) // [!code highlight]
+    ```
+  </Step>
+  <Step title="Turn on source maps for the server">
+    A build gives your code new names. With source maps, an error shows the file and line that you wrote, and stays the same issue after a deploy. The browser gets none of them.
+
+    ```ts vite.config.ts
+    export default defineConfig({
+      plugins: [
+        tanstackStart(),
+        nitro({ sourcemap: true, traceDeps: ['pg'] }), // [!code highlight]
+        viteReact(),
+      ],
+      environments: { ssr: { build: { sourcemap: true } } }, // [!code highlight]
+    })
+    ```
+
+    Leave out the line of Nitro if you don't use it. `traceDeps` keeps `pg` as it is, because the SDK can't find it inside the files that Nitro makes.
+  </Step>
+  <Step title="Start your app">
+    `vittas()` reads the address and key from `.env`. Bun loads that file by itself, and Node.js with `--env-file`.
+
+    <Tabs>
+
+    ```sh Node.js
+    npx vite build
+    node --env-file=.env .output/server/index.mjs
+    ```
+
+    ```sh Bun
+    bunx --bun vite build
+    bun .output/server/index.mjs
+    ```
+
+    </Tabs>
+
+    To see `vite dev` on Node.js too, put `process.loadEnvFile()` at the top of `vite.config.ts`.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
+  </Step>
+</Steps>
+
+## A full example
+
+An order that can be created and read, with a guard in front of the API. The wait stands for your database.
+
+```install
+zod
+```
+
+<Tabs>
+
+```ts src/server/orders.ts
+import { setTimeout as wait } from 'node:timers/promises'
+import { traceService } from '@vittas/tanstack-start'
+import { z } from 'zod'
+
+export const NewOrder = z.object({ item: z.string(), amount: z.number().positive() })
+
+export const orders = traceService( // [!code highlight]
+  {
+    async create(order: z.infer<typeof NewOrder>) {
+      await wait(20) // Your database
+      return { id: 'ord_1', ...order }
+    },
+    async find(id: string) {
+      await wait(20) // Your database
+      return { id, item: 'lamp', amount: 2 }
+    },
+  },
+  'orders',
+)
+```
+
+```ts src/server/functions.ts
+import { createServerFn } from '@tanstack/react-start'
+import { z } from 'zod'
+import { orders } from './orders'
+
+export const getOrder = createServerFn()
+  .validator(z.object({ id: z.string() }))
+  .handler(({ data }) => orders.find(data.id))
+```
+
+```ts src/routes/api.orders.ts
+import { createFileRoute } from '@tanstack/react-router'
+import { createMiddleware } from '@tanstack/react-start'
+import { NewOrder, orders } from '../server/orders'
+
+const guard = createMiddleware().server(async function requireUser({ next, request }) {
+  if (!request.headers.has('authorization')) return new Response('Sign in first', { status: 401 })
+  return next()
+})
+
+export const Route = createFileRoute('/api/orders')({
+  server: {
+    middleware: [guard],
+    handlers: {
+      POST: async ({ request }) => {
+        const order = NewOrder.safeParse(await request.json())
+        if (!order.success) return Response.json({ error: order.error.name }, { status: 400 })
+        return Response.json(await orders.create(order.data), { status: 201 })
+      },
+    },
+  },
+})
+```
+
+```tsx src/routes/orders.$orderId.tsx
+import { createFileRoute } from '@tanstack/react-router'
+import { getOrder } from '../server/functions'
+
+export const Route = createFileRoute('/orders/$orderId')({
+  loader: function loadOrder({ params }) {
+    return getOrder({ data: { id: params.orderId } })
+  },
+  component: OrderPage,
+})
+
+function OrderPage() {
+  return <h1>{Route.useLoaderData().item}</h1>
+}
+```
+
+</Tabs>
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/api/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /api/orders
+POST /api/orders      request   23.6 ms   201
+  requireUser         guard     0.07 ms
+  POST /api/orders    handler   21.1 ms
+    orders.create     provider  20.5 ms
+```
+
+Now leave out the `authorization` header. The answer is 401, and the trace ends at the guard:
+
+```text POST /api/orders
+POST /api/orders    request  1.8 ms   401
+  requireUser       guard    0.2 ms
+```
+
+Open `http://localhost:3000/orders/7` in your browser. The page shows up with its loader, and with the server function and the service behind it:
+
+```text GET /orders/$orderId
+GET /orders/$orderId       request   27.3 ms   200
+  loadOrder                handler   21.3 ms
+    getOrder               provider  20.7 ms
+      orders.find          provider  20.5 ms
+  page /orders/$orderId    handler   1.3 ms
+```
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware of requests, routes and server functions | Two steps, before `next()` and after it. The second one only shows when it took time, failed or called something |
+| A middleware or `beforeLoad` that checks access | A guard, by its name |
+| `loader` and `beforeLoad` | A step with the name of the function, or such as `loader /orders/$orderId` |
+| Server functions | A step with the name of its variable, such as `getOrder` |
+| Validators of server functions | `validate input`, when it takes 1 ms or longer or refuses the input. It says which fields were wrong |
+| Server routes | A step such as `GET /api/orders/$orderId` |
+| Drawing a page | A step such as `page /orders/$orderId` |
+| Queries and outgoing requests | A step under whatever called them |
+
+When the browser calls a server function, that is a request of its own, such as `/_serverFn/server/orders/getOrder`.
+
+- `redirect()`, `notFound()` and a `Response` that you throw are answers, not errors.
+- Start answers with status 200 when a server function fails, and when a part of a page fails after the first part was sent. Both count as failures.
+
+## Name your steps
+
+A build removes the names of variables, so give the function inside your middleware a name:
+
+```ts
+createMiddleware().server(async function checkSession({ next }) {
+  // ...
+  return next()
+})
+```
+
+A name such as `checkSession` or `requireAdmin` says that it is a guard. When the guess is wrong, say it yourself:
+
+```ts src/server.ts
+export default vittas(handler, { layers: { checkStock: 'middleware' } })
+```
+
+Without a name, a step is called after its place, such as `request middleware`. See [how guards are recognized](/docs/reference/sdk#layers).
+
+## Show your services
+
+Server functions show up by themselves. Wrap other services once.
+
+```ts
+import { traceService } from '@vittas/tanstack-start'
+
+// An object, with the name to show
+export const orders = traceService({ find, create }, 'orders')
+
+// A class, including its static methods
+traceService(OrderService)
+```
+
+The browser loads a file with server functions too. There the SDK is a few lines that do nothing.
+
+## Background jobs and queues
+
+Wrap each function that runs outside a request with `traceJob`. With `traceQueue`, a job of BullMQ also continues the trace of the request that added it.
+
+```ts
+import { traceJob, traceQueue } from '@vittas/tanstack-start'
+
+export const receipts = traceQueue(new Queue('receipts'))
+
+new Worker('receipts', traceJob('receipts', async (job) => {
+  // ...
+}))
+```
+
+A process of its own, such as a worker, calls `startVittas()` once first. See [services and background jobs](/docs/sdks/services-and-jobs).
+
+## GraphQL
+
+Every GraphQL request has the same URL. Wrap your schema, and each operation becomes a route of its own, such as `QUERY Feed`:
+
+```ts
+import { traceGraphQL } from '@vittas/tanstack-start'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
+
+## What it can't see
+
+- **Code in the browser**, such as a loader that runs there when someone follows a link. The server functions that it calls are requests of their own.
+- **Solid and Vue.** The SDK is for Start with React.
+- **React Server Components** have no steps of their own.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `console` and pino work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk">
+    Every option, variable and function.
+  </Card>
+</Cards>

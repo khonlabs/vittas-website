@@ -285,7 +285,11 @@ What you give to `report()` counts as an error already. Call `Vittas::recordErro
 
 ## What it costs
 
-A request has its answer before anything is sent. Until then, the package took 0.4 ms for a short request, and 2 ms for one with a guard, Redis and three queries that takes 22 ms without it. Sending keeps the process of PHP busy for about 1 ms more, and for 2 seconds at most when Vittas doesn't answer. Then only one request in a while tries again.
+A request has its answer before anything is sent. Until then, the package took 0.4 ms for a short request, and 2 ms for one with a guard, Redis and three queries that takes 22 ms without it. Sending keeps the process of PHP busy for about 1 ms more, and for 2 seconds at most when Vittas doesn't answer. Then, and when sending takes longer than a second, only one request in a while tries again, and the data of the others is left out.
+
+This needs PHP-FPM, FrankenPHP, LiteSpeed or Octane, which can end an answer before the work is done. With `mod_php` of Apache and with `php artisan serve`, the caller waits for the sending too. A queue worker sends between its jobs, so a long job shows up when it has ended.
+
+Laravel's events for Redis are on with the package. A listener for `*` gets those too, so it must not use Redis itself.
 
 ## What it doesn't measure
 
@@ -293,6 +297,7 @@ A request has its answer before anything is sent. Until then, the package took 0
 - **Methods of your own classes** without [the extension](#show-your-services), which includes the resolvers of Lighthouse.
 - **Handlers of exceptions** in `bootstrap/app.php`. The exception itself is there.
 - **Ticks and concurrent tasks of Octane, and messages of Laravel Reverb.**
+- **Queries of a connection without events**, such as after `DB::unsetEventDispatcher()`.
 - **MongoDB**, and queries over a connection of PDO that your code opened itself.
 - **The type of a database error that your code catches.** The step only says that the query failed.
 

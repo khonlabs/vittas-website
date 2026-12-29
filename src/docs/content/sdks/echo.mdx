@@ -131,7 +131,7 @@ func main() {
 	defer vittas.Flush() // [!code highlight]
 
 	e := vittasecho.New() // [!code highlight]
-	e.Validator = structValidator{validator.New()}
+	e.Validator = vittasecho.Rules(structValidator{validator.New()}) // [!code highlight]
 
 	e.POST("/orders", createOrder, requireUser)
 	e.Start(":3000")
@@ -171,10 +171,12 @@ POST /orders         request  0.2 ms    400
 | --- | --- |
 | Middleware | Two steps, before `next(c)` and after it. The second one only shows when it took time, failed or called something |
 | A middleware that checks access | A guard, by its name |
-| `c.Bind()` and `c.Validate()` | A step when it takes 1 ms or longer or rejects the request, with the fields that were wrong |
+| `c.Bind()` | A step when it takes 1 ms or longer or rejects the request, with the fields that were wrong |
+| `c.Validate()` | The same, once you [ask for it](#measure-your-validator-and-templates) |
 | Handlers | A step with the name of the function |
 | Your own `HTTPErrorHandler` | A step with its name |
-| `c.JSON()` and `c.Render()` | A step when it takes 1 ms or longer |
+| `c.JSON()` | A step when it takes 1 ms or longer |
+| `c.Render()` | The same, once you [ask for it](#measure-your-validator-and-templates) |
 | Functions with `vittas.Trace` | A step under the handler that called them |
 
 An error that your handler returns is recorded by itself. What it means is known once your handler for errors has answered, so an error that becomes a 404 is not a failure.
@@ -189,9 +191,19 @@ Give the context of the request to your services, and add [`vittas.Trace`](/docs
 order, err := orders.Find(c.Request().Context(), c.Param("id"))
 ```
 
+## Measure your validator and templates
+
+They are types of your app, so the SDK leaves them alone unless you ask for their steps:
+
+```go
+e.Validator = vittasecho.Rules(&Validator{}) // [!code highlight]
+e.Renderer = vittasecho.Views(&echo.TemplateRenderer{Template: pages}) // [!code highlight]
+```
+
 ## Good to know
 
-- After the first request, fields such as `e.Validator` and `e.Binder` hold the SDK around yours. Code that needs your own type has to keep it in a variable.
+- A binder or JSON serializer of your own is a part of the handler. Those of Echo have a step.
+- A middleware that panics while your app adds it works as usual, but it and those added in the same call have no steps.
 - `echo.BindBody` and the other functions for a part of a request count for the handler. `c.Bind` has a step of its own.
 - `echo.WrapHandler` and `echo.WrapMiddleware` hide the name of the function that you give them.
 

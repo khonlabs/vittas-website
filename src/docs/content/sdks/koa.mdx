@@ -71,9 +71,9 @@ The SDK for [Koa](https://koajs.com) 2.13 and 3 sends every step of your app to 
 
 ## Routers and mounted apps
 
-- Routes and handlers are seen in version 10 or later of `@koa/router` and `koa-router`. With another router, all of it is one step.
-- An app that you add with `koa-mount` is hidden from the app around it. Wrap that one with `vittas()` too.
-- Functions that you join with `koa-compose` yourself are one step, because it doesn't say which ones they are.
+- Routes and handlers are seen in version 10 or later of `@koa/router` and `koa-router`, wherever you add them, also with `koa-mount` or `koa-compose`. With another router, all of it is one step.
+- The middleware of an app that you add with `koa-mount` is hidden from the app around it. Wrap that one with `vittas()` too.
+- Functions that you join with `koa-compose` yourself are one step, because it doesn't say which ones they are. Only a router among them is seen.
 
 ## A full example
 

@@ -1,0 +1,293 @@
+---
+title: "Trace a Next.js app with Vittas"
+description: "Install the Vittas SDK for Next.js 15 or 16 and see the proxy, pages, route handlers, server actions, services and queries of each request by name."
+---
+
+The SDK for [Next.js](https://nextjs.org) 15 and 16 sends every step of your app to Vittas: the proxy, pages, route handlers, server actions, services, database queries and outgoing requests. It also sends logs and metrics. It works with the App Router and the Pages Router, on Bun and on Node.js 22.15 or later.
+
+Your app has to run on a server that stays up, with `next start` or in a container. The SDK sends in the background, so it doesn't fit platforms that stop your code after each answer, such as Vercel.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Next.js**, and copy the `.env` it shows into your app.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-app
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+
+    Next.js loads that file by itself. When you build in a container, the variables are only needed when the app runs.
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    ```install
+    @vittas/nextjs
+    ```
+  </Step>
+  <Step title="Create instrumentation.ts">
+    Put it next to your `app` or `pages` folder. When that folder is inside `src`, this file goes into `src` too.
+
+    ```ts instrumentation.ts
+    import { vittas } from '@vittas/nextjs' // [!code highlight]
+
+    export const { register, onRequestError } = vittas() // [!code highlight]
+    ```
+
+    Next.js calls both functions by itself. If you have them already, [give yours to `vittas()`](#with-your-own-register).
+  </Step>
+  <Step title="Start your app">
+    <Tabs>
+
+    ```sh Development
+    npx next dev
+    ```
+
+    ```sh Production
+    npx next build
+    npx next start
+    ```
+
+    </Tabs>
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
+  </Step>
+</Steps>
+
+## A full example
+
+An order that can be created and read, with a proxy in front of the API. The wait stands for your database. On Next.js 15, name the file `middleware.ts` and its function `middleware`, and add `runtime: 'nodejs'` to its `config`.
+
+```install
+zod
+```
+
+<Tabs>
+
+```ts lib/orders.ts
+import { setTimeout as wait } from 'node:timers/promises'
+import { traceService } from '@vittas/nextjs'
+import { z } from 'zod'
+
+export const NewOrder = z.object({ item: z.string(), amount: z.number().positive() })
+
+export const orders = traceService( // [!code highlight]
+  {
+    async create(order: z.infer<typeof NewOrder>) {
+      await wait(20) // Your database
+      return { id: 'ord_1', ...order }
+    },
+    async find(id: string) {
+      await wait(20) // Your database
+      return { id, item: 'lamp', amount: 2 }
+    },
+  },
+  'orders',
+)
+```
+
+```ts app/api/orders/route.ts
+import { NewOrder, orders } from '@/lib/orders'
+
+export async function POST(request: Request) {
+  const order = NewOrder.safeParse(await request.json())
+  if (!order.success) return Response.json({ error: order.error.name }, { status: 400 })
+  return Response.json(await orders.create(order.data), { status: 201 })
+}
+```
+
+```tsx app/orders/[id]/page.tsx
+import { orders } from '@/lib/orders'
+
+export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
+  const order = await orders.find((await params).id)
+  return <h1>{order.item}</h1>
+}
+```
+
+```ts proxy.ts
+import { type NextRequest, NextResponse } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (!request.headers.has('authorization'))
+    return NextResponse.json({ error: 'Sign in first' }, { status: 401 })
+}
+
+export const config = { matcher: '/api/:path*' }
+```
+
+</Tabs>
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/api/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /api/orders
+POST /api/orders      request     28.5 ms   201
+  proxy               middleware  0.5 ms
+  POST /api/orders    handler     21.6 ms
+    orders.create     provider    20.5 ms
+```
+
+Now leave out the `authorization` header. The answer is 401, and the trace ends at the proxy:
+
+```text POST /api/orders
+POST /api/orders    request     6.2 ms   401
+  proxy             middleware  1.6 ms
+```
+
+Open `http://localhost:3000/orders/7` in your browser, and the page shows up with the service that it called:
+
+```text GET /orders/[id]
+GET /orders/[id]       request   28.0 ms   200
+  page /orders/[id]    handler   22.9 ms
+    orders.find        provider  20.7 ms
+```
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| `proxy.ts`, or `middleware.ts` that runs on Node.js | One step, `proxy` |
+| Pages, layouts and components of the server | One step such as `page /orders/[id]`, with their queries, requests and services inside |
+| Route handlers and API routes | A step with the method and the path |
+| Server actions, from Next.js 15.1 | A step with the name of the function. A form that is sent without JavaScript shows `server action` |
+| `getServerSideProps`, `getStaticProps` | A step each |
+| `generateMetadata` | A step when it takes 1 ms or longer |
+| Work in `after()` | Under the page or handler that asked for it |
+| Queries and outgoing requests | A step under whatever called them |
+
+- `redirect()` and `notFound()` are answers, not errors.
+- An error in a part of a page that is streamed later fails the request, although the answer has status 200.
+- When Next.js makes a page again after its caller got an older one, and that fails, it is an error of its own. The request went well.
+- The files of the build, such as `/_next/static`, are left out.
+
+## Show your services
+
+Next.js has no service classes that the SDK could find, so wrap yours once.
+
+```ts
+import { traceService } from '@vittas/nextjs'
+
+// An object, with the name to show
+export const orders = traceService({ find, create }, 'orders')
+
+// A class, including its static methods
+traceService(OrderService)
+```
+
+A file that the browser gets as well can use it too. There it does nothing.
+
+## Errors that show your own code
+
+A build puts your files together and gives functions new names. The SDK reads the source maps next to the built files, so an error says `app/orders/[id]/page.tsx:23` and stays the same issue after the next deploy. The maps never leave your server.
+
+Next.js 16 makes them by itself. On Next.js 15, or 16 with webpack, turn them on:
+
+```ts next.config.ts
+export default {
+  experimental: { serverSourceMaps: true }, // [!code highlight]
+}
+```
+
+`output: 'standalone'` leaves them out, so copy them in your Dockerfile:
+
+```dockerfile Dockerfile
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/.next/server ./.next/server # [!code highlight]
+```
+
+Without them everything else works, but errors point to the built files.
+
+## With your own register
+
+An app that has `register` or `onRequestError` gives them to `vittas()`, and they run as before:
+
+```ts instrumentation.ts
+import { vittas } from '@vittas/nextjs'
+
+export const { register, onRequestError } = vittas({
+  async register() {
+    // ...
+  },
+  onRequestError(error, request, context) {
+    // ...
+  },
+})
+```
+
+An app that sets up OpenTelemetry there, such as with `@vercel/otel`, keeps it. Its spans still go where they went before, and Vittas gets its own.
+
+## Background jobs and queues
+
+Wrap each function that runs outside a request with `traceJob`. With `traceQueue`, a job of BullMQ also continues the trace of the request that added it.
+
+```ts
+import { traceJob, traceQueue } from '@vittas/nextjs'
+
+export const receipts = traceQueue(new Queue('receipts'))
+
+new Worker('receipts', traceJob('receipts', async (job) => {
+  // ...
+}))
+```
+
+A process of its own, such as a worker, calls `startVittas()` once first. See [services and background jobs](/docs/sdks/services-and-jobs).
+
+## GraphQL
+
+Every GraphQL request has the same URL. Wrap your schema, and each operation becomes a route of its own, such as `QUERY Feed`:
+
+```ts
+import { traceGraphQL } from '@vittas/nextjs'
+
+const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
+```
+
+It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
+
+## What it can't see
+
+- **Code on the Edge runtime.** That is a route with `runtime = 'edge'`, and `middleware.ts` in Next.js 15 unless it has `runtime: 'nodejs'`.
+- **The first moment after the start.** Next.js says that it is ready before it has run `instrumentation.ts`. A request that comes in between has no trace, but its errors are sent.
+- **Code in the browser.** Client components only count while the server renders them.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `console` and pino work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk">
+    Every option, variable and function.
+  </Card>
+</Cards>

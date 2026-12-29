@@ -51,7 +51,7 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     <Tabs>
 
     <Tab title="TypeScript">
-    The same for `@vittas/nestjs`, `@vittas/hono`, `@vittas/elysia`, `@vittas/fastify` and `@vittas/koa`.
+    The same for `@vittas/nestjs`, `@vittas/hono`, `@vittas/elysia`, `@vittas/fastify`, `@vittas/koa`, `@vittas/nextjs` and `@vittas/tanstack-start`.
 
     ```install
     @vittas/express
@@ -120,6 +120,16 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     const app = vittas(new Koa())
     ```
 
+    ```ts Next.js
+    // instrumentation.ts, next to your app folder
+    export const { register, onRequestError } = vittas()
+    ```
+
+    ```ts TanStack Start
+    // src/server.ts
+    export default vittas(handler)
+    ```
+
     ```go Gin
     r := gin.Default()
     vittasgin.Use(r) // before the first route
@@ -148,7 +158,7 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
 
     </Tabs>
 
-    The page of your framework has the full example: [Express](/docs/sdks/express), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Elysia](/docs/sdks/elysia), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Gin](/docs/sdks/gin), [Fiber](/docs/sdks/fiber), [Echo](/docs/sdks/echo), [chi](/docs/sdks/chi), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
+    The page of your framework has the full example: [Express](/docs/sdks/express), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Elysia](/docs/sdks/elysia), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Next.js](/docs/sdks/nextjs), [TanStack Start](/docs/sdks/tanstack-start), [Gin](/docs/sdks/gin), [Fiber](/docs/sdks/fiber), [Echo](/docs/sdks/echo), [chi](/docs/sdks/chi), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
   </Step>
   <Step title="Call your API once">
     Start your app and send it a request. The page in Vittas changes by itself when the trace arrives, and has a button to open it.

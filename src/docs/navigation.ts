@@ -93,6 +93,13 @@ export const SECTIONS: Section[] = [
         title: 'TypeScript',
         lists: [
           {
+            title: 'Full stack',
+            pages: [
+              { slug: 'sdks/nextjs', label: 'Next.js' },
+              { slug: 'sdks/tanstack-start', label: 'TanStack Start' },
+            ],
+          },
+          {
             title: 'Backend',
             pages: [
               { slug: 'sdks/express', label: 'Express' },

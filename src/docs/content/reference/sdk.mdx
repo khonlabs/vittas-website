@@ -1,9 +1,9 @@
 ---
 title: "TypeScript SDK options, variables and functions"
-description: "Every option, environment variable and function of the Vittas SDKs for Express, NestJS, Hono, Elysia, Fastify and Koa, with defaults and types."
+description: "Every option, environment variable and function of the Vittas SDKs for Express, NestJS, Hono, Elysia, Fastify, Koa, Next.js and TanStack Start, with defaults and types."
 ---
 
-The SDKs for Express, NestJS, Hono, Elysia, Fastify and Koa share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
+The SDKs for Express, NestJS, Hono, Elysia, Fastify, Koa, Next.js and TanStack Start share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
 
 ## Start the SDK
 
@@ -44,6 +44,21 @@ const app = vittas(fastify(), options)
 import { vittas } from '@vittas/koa'
 
 const app = vittas(new Koa(), options)
+```
+
+```ts Next.js
+import { vittas } from '@vittas/nextjs'
+
+// In instrumentation.ts
+export const { register, onRequestError } = vittas(options)
+```
+
+```ts TanStack Start
+import handler from '@tanstack/react-start/server-entry'
+import { vittas } from '@vittas/tanstack-start'
+
+// In src/server.ts
+export default vittas(handler, options)
 ```
 
 ```ts Without a web server
