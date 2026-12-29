@@ -45,6 +45,29 @@ ${setup.map((line) => `\t${line}`).join('\n')}
   }
 }
 
+/** Go frameworks whose finished router goes to the server through the SDK. */
+const served = (id: string, name: string, sdk: string, router: string, imports: string[]): Framework => {
+  const packages = [...imports, `${GO}/${sdk}`]
+  return {
+    id,
+    name,
+    file: 'main.go',
+    code: `import (
+\t"net/http"
+
+${packages.map((one) => `\t"${one}"`).join('\n')}
+)
+
+func main() {
+\t${router}
+\t// Your middleware and routes
+
+\thttp.ListenAndServe(":3000", ${sdk}.Handler(${router.split(' ')[0]}))
+}`,
+    added: [3 + packages.length, 10 + packages.length],
+  }
+}
+
 /** In the same order as in the menu of the docs. */
 export const LANGUAGES: { language: string; frameworks: Framework[] }[] = [
   {
@@ -105,6 +128,8 @@ export default vittas(handler)`,
       go('fiber', 'Fiber', ['app := vittasfiber.New(fiber.Config{})'], 'github.com/gofiber/fiber/v3'),
       go('echo', 'Echo', ['e := vittasecho.New()']),
       go('chi', 'chi', ['r := vittaschi.NewRouter()']),
+      served('gorilla-mux', 'Gorilla Mux', 'vittasmux', 'r := mux.NewRouter()', ['github.com/gorilla/mux']),
+      served('net-http', 'net/http', 'vittashttp', 'mux := http.NewServeMux()', []),
     ],
   },
   {

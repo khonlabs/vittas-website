@@ -1,6 +1,6 @@
 ---
 title: "Go SDK options, functions and packages"
-description: "Every option, environment variable, function and package of the Vittas SDK for Go, for Gin, Fiber, Echo, chi, pgx, database/sql, go-redis and gqlgen."
+description: "Every option, environment variable, function and package of the Vittas SDK for Go, for Gin, Fiber, Echo, chi, Gorilla Mux, net/http, pgx, database/sql, go-redis and gqlgen."
 ---
 
 The SDK for Go is a set of modules under `github.com/khonlabs/vittas-poc/sdks/go`. The package of your web framework starts it, and `vittas` has what your own code can call. See [the Go SDK](/docs/sdks/go) for how to install it.
@@ -14,6 +14,8 @@ The SDK for Go is a set of modules under `github.com/khonlabs/vittas-poc/sdks/go
 | `vittasfiber` | `New(config, options...)`, `NewWithCustomCtx(newContext, config, options...)`, `TraceClient(client)` | Fiber 3.6 or later |
 | `vittasecho` | `New(options...)`, `NewWithConfig(config, options...)`, `Rules(validator)`, `Views(renderer)` | Echo 5.2 or later |
 | `vittaschi` | `NewRouter(options...)` | chi 5.2 or later |
+| `vittasmux` | `Handler(router, options...)` | Gorilla Mux 1.8 |
+| `vittashttp` | `Handler(handler, options...)`, `Chain(handler, middleware...)` | `net/http` |
 | `vittaspgx` | `New(ctx, url)`, `NewWithConfig(ctx, config)`, `Tracer{}` | pgx 5.8 or later |
 | `vittassql` | `Open(driver, url)`, `OpenDB(connector)` | `database/sql`, GORM, sqlx, Ent |
 | `vittasredis` | `Trace(client)` | go-redis 9.10 or later |

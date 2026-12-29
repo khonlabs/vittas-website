@@ -1,0 +1,238 @@
+---
+title: "Trace a Gorilla Mux app with Vittas"
+description: "Install the Vittas SDK for Gorilla Mux 1.8, put vittasmux.Handler() around your router, and see middleware, guards, handlers and queries by name."
+---
+
+The SDK for [Gorilla Mux](https://github.com/gorilla/mux) 1.8 sends every step of your app to Vittas: middleware, guards, handlers, services, database queries and outgoing requests. It also sends logs and metrics. It needs Go 1.26 or later.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Gorilla Mux**, and copy the `.env` it shows into the folder where your app runs.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver. The first two lines tell Go where the packages are.
+
+    ```sh
+    go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
+    go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
+    go get github.com/khonlabs/vittas-poc/sdks/go/vittasmux@vSDK_VERSION
+    ```
+
+    For a Dockerfile, see [the Go SDK](/docs/sdks/go#install).
+  </Step>
+  <Step title="Give your router to the server through the SDK">
+    ```go main.go
+    package main
+
+    import (
+    	"net/http"
+
+    	"github.com/gorilla/mux"
+    	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+    	"github.com/khonlabs/vittas-poc/sdks/go/vittasmux"
+    )
+
+    func main() {
+    	defer vittas.Flush() // [!code highlight]
+
+    	r := mux.NewRouter()
+    	r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("Hello")) })
+
+    	http.ListenAndServe(":3000", vittasmux.Handler(r)) // [!code highlight]
+    }
+    ```
+  </Step>
+  <Step title="Start your app">
+    ```sh
+    go run .
+    ```
+
+    The SDK reads the `.env` of the folder that you start your app in.
+  </Step>
+  <Step title="Call it, and look for the request">
+    ```sh
+    curl http://localhost:3000/
+    ```
+
+    Open **Requests** in Vittas. `GET /` is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
+  </Step>
+</Steps>
+
+Your router stays a `*mux.Router`. The routers that `Subrouter()` makes need nothing, and routes that you add after `vittasmux.Handler` are measured too, until the first request.
+
+## A full example
+
+An endpoint with a guard and a service. The wait stands for your database.
+
+```go main.go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/gorilla/mux"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+	"github.com/khonlabs/vittas-poc/sdks/go/vittasmux"
+)
+
+type Order struct {
+	Item   string  `json:"item"`
+	Amount float64 `json:"amount"`
+}
+
+func requireUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			http.Error(w, "Sign in first", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func saveOrder(ctx context.Context, order Order) (id string, err error) {
+	defer vittas.Trace(&ctx, &err)() // [!code highlight]
+	time.Sleep(20 * time.Millisecond) // Your database
+	return "ord_1", nil
+}
+
+func createOrder(w http.ResponseWriter, r *http.Request) {
+	var order Order
+	if err := json.NewDecoder(r.Body).Decode(&order); err != nil || order.Amount <= 0 {
+		http.Error(w, "An order needs an item and an amount", http.StatusBadRequest)
+		return
+	}
+	id, err := saveOrder(r.Context(), order)
+	if err != nil {
+		vittas.RecordError(r.Context(), err)
+		http.Error(w, "Could not save the order", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{"id": id, "item": order.Item})
+}
+
+func main() {
+	defer vittas.Flush() // [!code highlight]
+
+	r := mux.NewRouter()
+	r.Use(requireUser)
+	r.HandleFunc("/orders", createOrder).Methods(http.MethodPost)
+
+	http.ListenAndServe(":3000", vittasmux.Handler(r)) // [!code highlight]
+}
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:3000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders     request   20.6 ms   201
+  requireUser    guard     0.02 ms
+  createOrder    handler   20.5 ms
+    saveOrder    provider  20.3 ms
+```
+
+Now leave out the `authorization` header. The answer is 401, and the trace ends at the guard:
+
+```text POST /orders
+POST /orders     request  0.15 ms   401
+  requireUser    guard    0.07 ms
+```
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware of `Use` | Two steps, before `next.ServeHTTP()` and after it. The second one only shows when it took time, failed or called something |
+| A middleware that checks access | A guard, by its name |
+| Handlers | A step with the name of the function |
+| Functions with `vittas.Trace` | A step under the handler that called them |
+| Queries and outgoing requests | A step under whatever called them |
+
+mux has no part of its own that reads the body or writes the answer, so both count for your handler.
+
+## Middleware around the router
+
+Middleware from `gorilla/handlers` often goes around the whole router. Leave it outside of the SDK:
+
+```go
+http.ListenAndServe(":3000", handlers.CORS()(vittasmux.Handler(r)))
+```
+
+## A router behind http.StripPrefix
+
+The SDK can't look into the function that `http.StripPrefix` returns, so give the router in it a `Handler` of its own:
+
+```go
+api := mux.NewRouter()
+api.HandleFunc("/orders/{id}", getOrder)
+
+r.PathPrefix("/api").Handler(http.StripPrefix("/api", vittasmux.Handler(api))) // [!code highlight]
+```
+
+The request still counts once, and has its whole route: `GET /api/orders/{id}`.
+
+## Say why a handler failed
+
+A handler of `net/http` returns no error, so say why it failed:
+
+```go
+if err != nil {
+	vittas.RecordError(r.Context(), err)
+	http.Error(w, "Could not load the order", http.StatusInternalServerError)
+	return
+}
+```
+
+Without it, Vittas knows that the request failed, but not why.
+
+## Show your services
+
+Give `r.Context()` to your services, and add [`vittas.Trace`](/docs/sdks/go#show-your-services) to the functions that you want to see:
+
+```go
+order, err := orders.Find(r.Context(), mux.Vars(r)["id"])
+```
+
+## Good to know
+
+- `NotFoundHandler` and `MethodNotAllowedHandler` are no steps of their own. Their requests are counted.
+- A middleware gets a function of the SDK as `next`. If yours asks for the type of `next`, use `mux.CurrentRoute(r).GetHandler()` instead, which gives your own handler.
+- After `http.MaxBytesReader` refused a body, the connection isn't closed right away.
+
+## Next steps
+
+<Cards>
+  <Card title="The Go SDK" href="/docs/sdks/go">
+    Services, databases, background work and outgoing requests.
+  </Card>
+
+  <Card title="Every function" href="/docs/reference/sdk-go">
+    All options, functions and packages.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
+  </Card>
+</Cards>

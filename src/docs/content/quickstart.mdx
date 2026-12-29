@@ -59,7 +59,7 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     </Tab>
 
     ```sh Go
-    # Also vittaschi, vittasecho and vittasfiber
+    # Also vittaschi, vittasecho, vittasfiber, vittasmux and vittashttp
     go env -w "GOPROXY=http://localhost:4318/sdk/go|https://proxy.golang.org,direct"
     go env -w GONOSUMDB=github.com/khonlabs/vittas-poc
     go get github.com/khonlabs/vittas-poc/sdks/go/vittasgin@vSDK_VERSION
@@ -141,6 +141,11 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     r := vittaschi.NewRouter()            // instead of chi.NewRouter()
     ```
 
+    ```go Gorilla Mux, net/http
+    http.ListenAndServe(":3000", vittasmux.Handler(r))    // instead of r
+    http.ListenAndServe(":3000", vittashttp.Handler(mux)) // instead of mux
+    ```
+
     ```python FastAPI
     app = vittas(FastAPI())
     ```
@@ -158,7 +163,7 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
 
     </Tabs>
 
-    The page of your framework has the full example: [Express](/docs/sdks/express), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Elysia](/docs/sdks/elysia), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Next.js](/docs/sdks/nextjs), [TanStack Start](/docs/sdks/tanstack-start), [Gin](/docs/sdks/gin), [Fiber](/docs/sdks/fiber), [Echo](/docs/sdks/echo), [chi](/docs/sdks/chi), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
+    The page of your framework has the full example: [Express](/docs/sdks/express), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Elysia](/docs/sdks/elysia), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Next.js](/docs/sdks/nextjs), [TanStack Start](/docs/sdks/tanstack-start), [Gin](/docs/sdks/gin), [Fiber](/docs/sdks/fiber), [Echo](/docs/sdks/echo), [chi](/docs/sdks/chi), [Gorilla Mux](/docs/sdks/gorilla-mux), [net/http](/docs/sdks/net-http), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
   </Step>
   <Step title="Call your API once">
     Start your app and send it a request. The page in Vittas changes by itself when the trace arrives, and has a button to open it.

@@ -127,6 +127,8 @@ export const SECTIONS: Section[] = [
           { slug: 'sdks/fiber', label: 'Fiber' },
           { slug: 'sdks/echo', label: 'Echo' },
           { slug: 'sdks/chi', label: 'chi' },
+          { slug: 'sdks/gorilla-mux', label: 'Gorilla Mux' },
+          { slug: 'sdks/net-http', label: 'net/http' },
         ],
       },
       {

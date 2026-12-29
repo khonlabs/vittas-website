@@ -92,6 +92,14 @@ Check that the variables reach the container too. An `.env` file next to a Compo
   Make it with `vittaschi.NewRouter()`, also when you mount it on another router.
 </Accordion>
 
+<Accordion title="Middleware or routes of a net/http app are missing">
+  Join your middleware with `vittashttp.Chain(mux, Logging, RequireUser)`, not with `Logging(RequireUser(mux))`. See [Show your middleware](/docs/sdks/net-http#show-your-middleware).
+</Accordion>
+
+<Accordion title="Routes behind http.StripPrefix are missing">
+  Give the router inside it a `Handler` of its own, for [Gorilla Mux](/docs/sdks/gorilla-mux#a-router-behind-httpstripprefix) or [net/http](/docs/sdks/net-http#a-mux-behind-httpstripprefix).
+</Accordion>
+
 <Accordion title="Every request shows twice">
   Something else measures requests too. Remove `@hono/otel`, in Go `otelgin`, `otelhttp` and similar middleware, and in Laravel your own setup of OpenTelemetry. In Hono, wrap only the app that gets the requests, not the ones you add with `app.route()`.
 </Accordion>
