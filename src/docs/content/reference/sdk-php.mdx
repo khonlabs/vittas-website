@@ -66,51 +66,159 @@ The file has more lines, such as `headers`, `attributes` and `commit`. They only
 
 ## Functions
 
-All of them are static functions of `Vittas`. In an app without an API key, such as in its tests, they only run your code.
+All of them are static functions of `Vittas\Laravel\Vittas`. In an app without an API key, such as in its tests, they only run your code.
 
-### Steps and errors
+| Function | Use it to |
+| --- | --- |
+| [`trace`](#trace) | Show a piece of code as a step |
+| [`recordError`](#recorderror) | Say what went wrong when you catch an exception |
+| [`guzzle`](#guzzle) | Measure the requests of your own client of Guzzle |
+| [`job`](#job) | Give work that Laravel doesn't know its own trace |
+| [`headers`](#headers) | Let a job continue the trace of its request |
+| [`counter`](#counter), [`histogram`](#histogram), [`gauge`](#gauge) | Send your own metrics |
+| [`flush`](#flush) | Send what is waiting now |
 
-<Field name="trace(string $name, callable $work)" type="what work gives back">
-  Shows a piece of code as a step, such as `render the invoice`. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
-</Field>
+### trace
 
-<Field name="recordError(Throwable $thrown)" type="void">
-  Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
-</Field>
+```php
+Vittas::trace(string $name, callable $work): mixed
+```
 
-<Field name="guzzle()" type="Closure">
-  Measures the requests of a client of Guzzle that your app makes itself. Push it on the `HandlerStack` of the client. The `Http` facade needs no such call.
-</Field>
+Shows a piece of code as a step, and returns what the code returns. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
 
-### Background work
+```php
+use Vittas\Laravel\Vittas;
 
-<Field name="job(string $name, callable $work, array $headers = [])" type="what work gives back">
-  Runs one background job that Laravel doesn't know, such as a message of a broker, as a trace of its own. With the headers of the message, it continues the trace of the request that sent it.
-</Field>
+$total = Vittas::trace('add up the order', fn () => $this->add($order));
+```
 
-<Field name="headers()" type="array">
-  Gives what a message has to carry for that. Empty outside of a request or job.
-</Field>
+[More about services](/docs/sdks/services-and-jobs#services)
 
-### Metrics
+### recordError
 
-<Field name="counter(string $name, string $unit = '', string $description = '')" type="Counter">
-  Counts something that happens, with `add($value, $attributes)`.
-</Field>
+```php
+Vittas::recordError(Throwable $thrown): void
+```
 
-<Field name="histogram(string $name, string $unit = '', string $description = '')" type="Histogram">
-  Measures something whose size matters, with `record($value, $attributes)`.
-</Field>
+Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer. What you give to `report()` is recorded without it.
 
-<Field name="gauge(string $name, callable $read, string $unit = '', string $description = '')" type="void">
-  Calls `read` every 30 seconds and sends the number. Call it in the method `boot()` of a service provider.
-</Field>
+```php
+try {
+    $this->charge($order);
+} catch (PaymentFailed $e) {
+    Vittas::recordError($e);
 
-### Sending
+    return response('Try again later', 502);
+}
+```
 
-<Field name="flush()" type="void">
-  Sends everything that is waiting, which takes at most two seconds. Laravel does it after each request and job.
-</Field>
+### guzzle
+
+```php
+Vittas::guzzle(): Closure
+```
+
+Measures the requests of a client of Guzzle that your app makes itself. The `Http` facade needs no such call.
+
+```php
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use Vittas\Laravel\Vittas;
+
+$stack = HandlerStack::create();
+$stack->push(Vittas::guzzle());
+
+$client = new Client(['handler' => $stack]);
+```
+
+### job
+
+```php
+Vittas::job(string $name, callable $work, array $headers = []): mixed
+```
+
+Runs one background job that Laravel doesn't know, such as a message of a broker, as a trace of its own. It returns what the work returns. With the [headers](#headers) of the message, it continues the trace of the request that sent it.
+
+Use one name for each kind of job. An ID in it would make every run a job of its own.
+
+```php
+Vittas::job('receipts', fn () => $this->send($message), $message->headers);
+```
+
+[More about background jobs](/docs/sdks/services-and-jobs#background-jobs)
+
+### headers
+
+```php
+Vittas::headers(): array
+```
+
+Gives what a message has to carry, so that its [job](#job) continues this trace. Empty outside of a request or job.
+
+```php
+$broker->publish('receipts', $body, headers: Vittas::headers());
+```
+
+[More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
+
+### counter
+
+```php
+Vittas::counter(string $name, string $unit = '', string $description = ''): Counter
+```
+
+Counts something that happens. It returns an object with `add($value, $attributes)`.
+
+```php
+Vittas::counter('orders.created', description: 'Orders that were paid')
+    ->add(1, ['plan' => 'pro']);
+```
+
+### histogram
+
+```php
+Vittas::histogram(string $name, string $unit = '', string $description = ''): Histogram
+```
+
+Measures something whose size matters. It returns an object with `record($value, $attributes)`.
+
+```php
+$start = hrtime(true);
+$this->sendEmail();
+Vittas::histogram('email.duration', 'ms')->record((hrtime(true) - $start) / 1e6);
+```
+
+### gauge
+
+```php
+Vittas::gauge(string $name, callable $read, string $unit = '', string $description = ''): void
+```
+
+Sends a number that goes up and down. The package calls `read` every 30 seconds. Call it in the method `boot()` of a service provider.
+
+```php
+use Illuminate\Support\Facades\Queue;
+
+public function boot(): void
+{
+    Vittas::gauge('queue.length', fn () => Queue::size());
+}
+```
+
+[More about metrics](/docs/sdks/metrics#add-your-own)
+
+### flush
+
+```php
+Vittas::flush(): void
+```
+
+Sends everything that is waiting, which takes at most two seconds. Laravel does it after each request and job, so you only need it before you end a process yourself.
+
+```php
+Vittas::flush();
+posix_kill(getmypid(), SIGKILL);
+```
 
 ## Fixed values
 

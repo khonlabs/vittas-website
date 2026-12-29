@@ -76,69 +76,228 @@ Go has one kind of function for everything, so the SDK goes by its name.
 
 ## Functions
 
-All of them are in the package `vittas`.
+All of them are in the package `github.com/khonlabs/vittas-poc/sdks/go/vittas`.
 
-### Start and stop
+| Function | Use it to |
+| --- | --- |
+| [`Trace`](#trace) | Show a function as a step |
+| [`RecordError`](#recorderror) | Say why a handler failed |
+| [`Go`](#go) | Run work that the request doesn't wait for |
+| [`RunJob`](#runjob) | Give work outside of a request its own trace |
+| [`Headers`](#headers) | Let a job continue the trace of its request |
+| [`Transport`](#transport) | Measure the requests of your own HTTP client |
+| [`LogHandler`](#loghandler), [`LogWriter`](#logwriter) | Send the logs of your own logger |
+| [`Counter`](#counter), [`Histogram`](#histogram), [`Gauge`](#gauge) | Send your own metrics |
+| [`Start`](#start) | Start the SDK without a web framework |
+| [`Flush`](#flush) | Send what is waiting before your app ends |
 
-<Field name="Start(options ...Options)">
-  Starts the SDK in an app without a web framework, such as a worker. Calling it again does nothing.
-</Field>
+### Trace
 
-<Field name="Flush()">
-  Sends what is waiting now, and waits two seconds at most. Use it as `defer vittas.Flush()` in `main`.
-</Field>
+```go
+func Trace(ctx *context.Context, err *error) func()
+```
 
-### Steps and errors
+Shows the function that calls it as a step. Call it with `defer` in the first line, and mind the second pair of parentheses. The error needs a name in the signature. A function without one gives `nil`.
 
-<Field name="Trace(ctx *context.Context, err *error)" type="func()">
-  Shows the function that calls it as a step. Use it as `defer vittas.Trace(&ctx, &err)()`. The error can be `nil`. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
-</Field>
+A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
 
-<Field name="RecordError(ctx context.Context, err error)">
-  Says what went wrong, for a handler that writes the error page itself.
-</Field>
+```go
+func (s *Service) Find(ctx context.Context, id string) (order Order, err error) {
+	defer vittas.Trace(&ctx, &err)()
+	return s.store.Load(ctx, id)
+}
+```
 
-### Background work
+[More about services](/docs/sdks/services-and-jobs#services)
 
-<Field name="Go(ctx, name string, run func(context.Context))">
-  Runs work that the request doesn't wait for. It shows up in the trace of the request, and goes on when the request ends.
-</Field>
+### RecordError
 
-<Field name="RunJob(ctx, job Job, run func(context.Context) error)" type="error">
-  Runs one background job as a trace of its own. `Job` has a `Name` and, when it was sent by a request, its `Headers`.
-</Field>
+```go
+func RecordError(ctx context.Context, err error)
+```
 
-<Field name="Headers(ctx context.Context)" type="map[string]string">
-  Gives what a message has to carry, so that the job which handles it continues this trace.
-</Field>
+Says what went wrong, for a handler that writes the error page itself. Whether it counts as a failure depends on the answer.
 
-### Requests and logs
+```go
+func getOrder(w http.ResponseWriter, r *http.Request) {
+	order, err := orders.Find(r.Context(), r.PathValue("id"))
+	if err != nil {
+		vittas.RecordError(r.Context(), err)
+		http.Error(w, "Could not load the order", http.StatusInternalServerError)
+		return
+	}
+	json.NewEncoder(w).Encode(order)
+}
+```
 
-<Field name="Transport(next http.RoundTripper)" type="http.RoundTripper">
-  Measures the requests of an HTTP client. The default client of `net/http` needs no such call. `next` may be `nil`.
-</Field>
+### Go
 
-<Field name="LogHandler(next slog.Handler)" type="slog.Handler">
-  Sends what a handler of `log/slog` writes. The default logger needs no such call.
-</Field>
+```go
+func Go(ctx context.Context, name string, run func(context.Context))
+```
 
-<Field name="LogWriter(next io.Writer)" type="io.Writer">
-  Sends the JSON lines that a logger such as zap, zerolog or logrus writes to `next`.
-</Field>
+Runs work that the request doesn't wait for, in a goroutine of its own. It shows up in the trace of the request, and goes on when the request ends.
 
-### Metrics
+```go
+vittas.Go(r.Context(), "send receipt", func(ctx context.Context) {
+	sendReceipt(ctx, order)
+})
+```
 
-<Field name="Counter(name string, options...)" type="metric.Float64Counter">
-  Counts something that happens. The options come from `go.opentelemetry.io/otel/metric`, such as `metric.WithDescription`.
-</Field>
+### RunJob
 
-<Field name="Histogram(name string, options...)" type="metric.Float64Histogram">
-  Measures something whose size matters.
-</Field>
+```go
+func RunJob(ctx context.Context, job Job, run func(context.Context) error) error
+```
 
-<Field name="Gauge(name string, read func() float64, options...)">
-  Calls `read` every 30 seconds and sends the number.
-</Field>
+Runs one background job as a trace of its own, and returns the error of `run`. `Job` has a `Name` and, when a request sent it, the [`Headers`](#headers) of its message.
+
+Use one name for each kind of job. An ID in it would make every run a job of its own.
+
+```go
+err := vittas.RunJob(ctx, vittas.Job{Name: "receipts", Headers: message.Headers},
+	func(ctx context.Context) error {
+		return handleReceipt(ctx, message)
+	})
+```
+
+[More about background jobs](/docs/sdks/services-and-jobs#background-jobs)
+
+### Headers
+
+```go
+func Headers(ctx context.Context) map[string]string
+```
+
+Gives what a message has to carry, so that its [job](#runjob) continues this trace.
+
+```go
+err := queue.Send(ctx, Message{Body: body, Headers: vittas.Headers(ctx)})
+```
+
+[More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
+
+### Transport
+
+```go
+func Transport(next http.RoundTripper) http.RoundTripper
+```
+
+Measures the requests of an HTTP client with a transport of its own. The default client of `net/http` needs no such call. `next` may be `nil`.
+
+```go
+client := &http.Client{Transport: vittas.Transport(nil), Timeout: 5 * time.Second}
+```
+
+### LogHandler
+
+```go
+func LogHandler(next slog.Handler) slog.Handler
+```
+
+Sends what a handler of `log/slog` writes, and passes it on to `next`. The default logger needs no such call.
+
+```go
+logger := slog.New(vittas.LogHandler(slog.NewJSONHandler(os.Stdout, nil)))
+```
+
+### LogWriter
+
+```go
+func LogWriter(next io.Writer) io.Writer
+```
+
+Sends the JSON lines that a logger such as zap, zerolog or logrus writes, and passes them on to `next`. [More about logs](/docs/sdks/logs)
+
+```go
+logger := zerolog.New(vittas.LogWriter(os.Stdout))
+```
+
+### Counter
+
+```go
+func Counter(name string, options ...metric.Float64CounterOption) metric.Float64Counter
+```
+
+Counts something that happens. The options and the attributes come from [OpenTelemetry](https://pkg.go.dev/go.opentelemetry.io/otel/metric). Create it once, as a variable of the package.
+
+```go
+import (
+	"github.com/khonlabs/vittas-poc/sdks/go/vittas"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
+)
+
+var ordersCreated = vittas.Counter("orders.created",
+	metric.WithDescription("Orders that were paid"))
+
+func paid(ctx context.Context) {
+	ordersCreated.Add(ctx, 1, metric.WithAttributes(attribute.String("plan", "pro")))
+}
+```
+
+### Histogram
+
+```go
+func Histogram(name string, options ...metric.Float64HistogramOption) metric.Float64Histogram
+```
+
+Measures something whose size matters.
+
+```go
+var emailDuration = vittas.Histogram("email.duration", metric.WithUnit("ms"))
+
+func sendMeasured(ctx context.Context) {
+	start := time.Now()
+	sendEmail(ctx)
+	emailDuration.Record(ctx, float64(time.Since(start).Milliseconds()))
+}
+```
+
+### Gauge
+
+```go
+func Gauge(name string, read func() float64, options ...metric.Float64ObservableGaugeOption)
+```
+
+Sends a number that goes up and down. The SDK calls `read` every 30 seconds.
+
+```go
+vittas.Gauge("queue.length", func() float64 { return float64(len(waiting)) })
+```
+
+[More about metrics](/docs/sdks/metrics#add-your-own)
+
+### Start
+
+```go
+func Start(options ...Options)
+```
+
+Starts the SDK in an app without a web framework, such as a worker. It takes the same [options](#options). Calling it again does nothing.
+
+```go
+func main() {
+	vittas.Start(vittas.Options{Service: "receipts-worker"})
+	defer vittas.Flush()
+
+	work()
+}
+```
+
+[More about workers](/docs/sdks/services-and-jobs#a-worker-without-a-web-server)
+
+### Flush
+
+```go
+func Flush()
+```
+
+Sends what is waiting now, and waits two seconds at most. Go tells nobody when `main` returns, so put it there with `defer`.
+
+```go
+defer vittas.Flush()
+```
 
 ## Fixed values
 
