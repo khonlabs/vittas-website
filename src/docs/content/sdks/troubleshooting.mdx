@@ -15,7 +15,7 @@ When something your app does is missing in Vittas, the log of your app is the fi
 | `... answered HTTP 503` | The receiver has too much waiting. The data is sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
 | `... answered HTTP 404` | Something else listens at this address, or your proxy doesn't know the receiver yet. Compare it with the address on **Settings > Connect** |
 | `More data is waiting ... than the app should keep in memory` | Vittas was away for too long, so new data is dropped until it is back |
-| `This app already sets up OpenTelemetry` | The SDK only adds framework steps, and they go where your own setup sends them |
+| `This app already sets up OpenTelemetry` | In Go and Python, the SDK only adds framework steps, and they go where your own setup sends them |
 | `Routes that were added before vittasgin.Use are not measured` | Call `vittasgin.Use` right after `gin.New()` or `gin.Default()` |
 | `Sending data works again` | Nothing. The problem is over |
 

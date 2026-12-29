@@ -350,4 +350,4 @@ new Worker('receipts', traceJob('receipts', sendReceipt), { connection })
 
 ## With your own OpenTelemetry
 
-When your app sets up OpenTelemetry before the SDK starts, the SDK only adds the steps of the framework. They go where your setup sends them, and logs and metrics stay as you configured them. The SDK says so once in the log of your app.
+An app that sets up OpenTelemetry keeps its setup and everything it sends. The SDK runs beside it, and Vittas gets complete traces of its own. Both measure, so your app pays for both. When you want only one, remove the other.

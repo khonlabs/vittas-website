@@ -47,7 +47,8 @@ Your app goes on either way. How much of the data survives, such as while you up
 | SDK | What happens to the data |
 | --- | --- |
 | TypeScript | It waits in memory, up to 16 MB of it. That is enough for about 200,000 steps, because they are compressed. The SDK tries again every 5 seconds, and everything arrives when Vittas is back |
-| Python, Go, Java | Each batch is tried for about 5 seconds, then dropped |
+| Java | It waits in memory, up to 16 MB each of traces, logs and metrics. Everything arrives when Vittas is back |
+| Python, Go | Each batch is tried for about 5 seconds, then dropped |
 | PHP | A request is tried once, after its answer. After a failure, only one process in a while tries again, so the others stay free for your app. Queue workers and long commands keep up to 8 MB |
 
 The log of your app says once that data can't be sent, and once that it works again.

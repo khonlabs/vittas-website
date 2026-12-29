@@ -297,34 +297,20 @@ The [reference](/docs/reference/sdk-java) has every method.
 
 ## With OpenTelemetry or Micrometer Tracing
 
-An app that already sends traces with the Java agent or the starter of OpenTelemetry, or with Micrometer Tracing, keeps its setup. The SDK then only adds its steps to it, and your setup has to send to Vittas and keep every trace:
+An app that already sends traces with the Java agent or the starter of OpenTelemetry, or with Micrometer Tracing, keeps its setup and everything it sends. The SDK runs beside it, and Vittas gets complete traces of its own. Both measure, so your app pays for both. When you want only one, remove the other.
 
-<Tabs>
+An app without OpenTelemetry can use its API once it has started, such as `GlobalOpenTelemetry.getTracer("shop")`. Those spans show up in Vittas inside the step that made them. Ask for the tracer where you use it and not in a static field, because one that you get before the app has started does nothing.
 
-```properties Spring Boot 4
-management.opentelemetry.tracing.export.otlp.endpoint=http://localhost:4318/v1/traces
-management.opentelemetry.tracing.export.otlp.headers.x-vittas-key=vt_YOUR_API_KEY
-# The default keeps one of ten
-management.tracing.sampling.probability=1
-```
+## When Vittas doesn't answer
 
-```properties Spring Boot 3.5
-management.otlp.tracing.endpoint=http://localhost:4318/v1/traces
-management.otlp.tracing.headers.x-vittas-key=vt_YOUR_API_KEY
-# The default keeps one of ten
-management.tracing.sampling.probability=1
-```
-
-</Tabs>
-
-Remove them to let this SDK do all of it, which shows more.
-
-An app on Spring Boot 3.5 with the starter of OpenTelemetry needs [its BOM](https://opentelemetry.io/docs/zero-code/java/spring-boot-starter/getting-started/) before the one of Spring Boot. OpenTelemetry may warn about several `HttpSenderProvider`, which does no harm.
+Your app doesn't notice. What it measured waits in memory, up to 16 MB each of traces, logs and metrics, and is sent when Vittas is back. The SDK says once in your terminal that it waits, and once that it goes on.
 
 ## What it doesn't measure
 
 - **Requests to Spring WebFlux.** Their steps run in pieces on many threads, so nothing outside your app can tell safely which step is inside which. The SDK says so when such an app starts. Logs, metrics and background work are sent.
 - **Classes and methods that are `final`, and methods that a bean calls on itself.** Spring can't get in between either, as with `@Transactional`.
+- **Services that your app could tell from an object in their place.** Those have an `equals` or an annotation of your own, a private method that Spring calls, such as one with `@Scheduled`, or fields that other classes read. They work as always, and `Vittas.trace` measures a piece of their work.
+- **Work in thread pools of a class of their own**, such as `ScheduledThreadPoolExecutor`. It runs as always, but doesn't show up in its request. Use `Vittas.wrap`.
 - **What a method that gives a `Mono` or `Flux` does** after it returned.
 - **Clients that your code makes itself**, such as `RestClient.create()` and `new RestTemplate()`. Use the builder that Spring Boot gives you. Feign is not measured.
 - **Work on threads with a `PriorityBlockingQueue`.** It compares the tasks of your app with each other, so nothing can be put around them.
