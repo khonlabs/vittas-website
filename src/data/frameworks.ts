@@ -155,6 +155,16 @@ app = vittas(FastAPI())`,
 ]`,
         added: [2],
       },
+      {
+        id: 'flask',
+        name: 'Flask',
+        file: 'app.py',
+        code: `from flask import Flask
+from vittas.flask import vittas
+
+app = vittas(Flask(__name__))`,
+        added: [2, 4],
+      },
     ],
   },
   {

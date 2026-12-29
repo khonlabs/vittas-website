@@ -117,6 +117,7 @@ export const SECTIONS: Section[] = [
         pages: [
           { slug: 'sdks/fastapi', label: 'FastAPI' },
           { slug: 'sdks/django', label: 'Django' },
+          { slug: 'sdks/flask', label: 'Flask' },
         ],
       },
       {

@@ -1,0 +1,261 @@
+---
+title: "Trace a Flask app with Vittas"
+description: "Wrap your Flask app in one line and see hooks, guards, views, schemas, templates, SQLAlchemy queries and Celery tasks in Vittas."
+---
+
+The SDK for [Flask](https://flask.palletsprojects.com) 3.0 or later sends every step of your app to Vittas: hooks, guards, checking the input, views, services, templates, database queries and outgoing requests. It also sends logs and metrics. It needs Python 3.11 or later.
+
+Blueprints, class-based views, Flask-Login, Flask-WTF, Flask-SQLAlchemy, Flask-RESTful and marshmallow are measured as they are.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **Flask**, and copy the `.env` it shows into the folder where your app runs.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+
+    The SDK reads that file by itself. It only takes variables of OpenTelemetry from it.
+  </Step>
+  <Step title="Install the SDK">
+    Use the address of your own receiver.
+
+    <Tabs>
+
+    ```sh uv
+    uv add http://localhost:4318/sdk/python/vittas-SDK_VERSION-py3-none-any.whl
+    ```
+
+    ```sh pip
+    pip install http://localhost:4318/sdk/python/vittas-SDK_VERSION-py3-none-any.whl
+    ```
+
+    ```sh Poetry
+    poetry add http://localhost:4318/sdk/python/vittas-SDK_VERSION-py3-none-any.whl
+    ```
+
+    ```text requirements.txt
+    vittas @ http://localhost:4318/sdk/python/vittas-SDK_VERSION-py3-none-any.whl
+    ```
+
+    </Tabs>
+
+    The SDK is not on PyPI, so ask for the file and not for the name. While you build an image, `localhost` is the build container, so use an address that it can reach.
+  </Step>
+  <Step title="Wrap your app where you create it">
+    ```python app.py
+    from flask import Flask
+    from vittas.flask import vittas  # [!code highlight]
+
+    app = vittas(Flask(__name__))  # [!code highlight]
+    ```
+
+    You get the same app back. If you make it in a function such as `create_app()`, wrap it there.
+  </Step>
+  <Step title="Start your app">
+    ```sh
+    flask run
+    ```
+
+    With uv or Poetry, put `uv run` or `poetry run` in front.
+  </Step>
+  <Step title="Call it, and look for the request">
+    Call any address of your app, such as:
+
+    ```sh
+    curl http://localhost:5000/orders
+    ```
+
+    Open **Requests** in Vittas. The request is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its log, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
+  </Step>
+</Steps>
+
+It works with gunicorn, waitress and uWSGI too. Commands such as `flask db upgrade` and `flask shell` send nothing.
+
+<Tip>
+  uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
+</Tip>
+
+## A full example
+
+An endpoint with a guard, a [marshmallow](https://marshmallow.readthedocs.io) schema and a service. The sleep stands for your database.
+
+```python app.py
+import time
+
+from flask import Flask, request
+from marshmallow import Schema, ValidationError, fields, validate
+from vittas import trace
+from vittas.flask import vittas  # [!code highlight]
+
+app = vittas(Flask(__name__))  # [!code highlight]
+
+
+class OrderSchema(Schema):
+    item = fields.Str(required=True)
+    amount = fields.Float(required=True, validate=validate.Range(min=0, min_inclusive=False))
+
+
+@trace  # [!code highlight]
+class OrderService:
+    def create(self, order):
+        time.sleep(0.02)  # Your database
+        return {"id": "ord_1", **order}
+
+
+@app.before_request
+def require_user():
+    if "Authorization" not in request.headers:
+        return {"detail": "Sign in first"}, 401
+
+
+@app.errorhandler(ValidationError)
+def invalid(error):
+    return error.messages, 400
+
+
+@app.post("/orders")
+def create_order():
+    order = OrderSchema().load(request.get_json())
+    return OrderService().create(order), 201
+```
+
+Send it an order:
+
+```sh
+curl http://localhost:5000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders               request   21.2 ms   201
+  require_user             guard     0.02 ms
+  create_order             handler   20.4 ms
+    OrderService.create    provider  20.1 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the schema says which field was wrong:
+
+```text POST /orders
+POST /orders       request  1.6 ms   400
+  require_user     guard    0.03 ms
+  create_order     handler  0.8 ms
+    OrderSchema    pipe     0.5 ms   amount: invalid
+  invalid          pipe     0.02 ms
+```
+
+The last step is the error handler of the example.
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| `before_request`, `after_request` and `teardown_request`, of the app and of blueprints | A step with the name of the function |
+| A hook that checks access | A guard, by its name |
+| Schemas of marshmallow 3.22 or later, and forms of WTForms | A step such as `OrderSchema`, when it takes 1 ms or longer or rejects the request |
+| Views | A step with the name of the function, or the class and the method, such as `OrderView.get` |
+| Functions of `errorhandler` | A step with the name of the function |
+| Templates | `render view`, when it takes 1 ms or longer |
+| Queries of [SQLAlchemy and other libraries](/docs/sdks/databases) | A step with the SQL, without its values |
+| Outgoing requests | A step under whatever called them |
+
+When the input is wrong, the step says which fields broke a rule. What the caller sent never leaves your app.
+
+## Show your services
+
+Flask has no place that makes your services, so mark the ones that you want to see:
+
+```python
+from vittas import trace
+
+@trace
+class OrderService:  # every public method
+    def create(self, order): ...
+
+@trace
+def price_of(order): ...  # one function
+
+with trace("render the invoice"):  # a part of a function
+    ...
+```
+
+A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+
+## Celery
+
+A task shows up as a trace of its own and continues the trace of the request that sent it. A worker that imports your Flask app needs nothing. Any other worker has to [start the SDK itself](/docs/sdks/services-and-jobs#a-worker-without-a-web-server).
+
+## Settings
+
+The variables are enough. You can also set something in code:
+
+```python
+app = vittas(
+    Flask(__name__),
+    service="shop",
+    environment="staging",
+    layers={"load_tenant": "guard"},
+)
+```
+
+A name such as `require_user` or `check_permission` says that a hook is a guard. When the guess is wrong, say it with `layers`, as above. The [reference](/docs/reference/sdk-python#options) lists every option.
+
+## Say why something failed
+
+An exception is recorded once, at the step that raised it, with its root cause. When your code catches one and answers by itself, say what went wrong:
+
+```python
+from vittas import record_error
+
+try:
+    charge(order)
+except PaymentError as error:
+    record_error(error)
+    return {"detail": "Try again later"}, 502
+```
+
+An answer with a 4xx status means that your app works correctly, so its errors don't count as failures.
+
+## What it doesn't measure
+
+- **Functions and classes without `@trace`.** Python has no place where all of them can be seen without slowing down every call.
+- **A generator with `@trace`**, because it does its work while someone else reads it.
+- **WebSockets**, such as those of Flask-Sock and Flask-SocketIO.
+- **A WSGI middleware** around `app.wsgi_app`. Its time is in the request.
+- **MongoDB, and drivers such as psycopg2 and `sqlite3`** when your code calls them itself and not through SQLAlchemy.
+- **gRPC, Kafka and RabbitMQ**, except with [`job`](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request).
+- **That a caller left before the answer.** WSGI doesn't say so.
+
+Their time counts for the step that calls them.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `logging`, loguru and structlog work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Count orders, time emails, watch a queue.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="All options" href="/docs/reference/sdk-python">
+    Every option, variable and function.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
+  </Card>
+</Cards>
