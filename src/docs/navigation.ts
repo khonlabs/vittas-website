@@ -1,7 +1,7 @@
 /** The path of its file in `content`, which is also the end of its address, and its name in the menu. */
 export type Page = { slug: string; label: string }
 type List = { title: string; pages: Page[] }
-/** Its pages, or lists of them when it has one for each language. */
+/** Its pages, or lists of them with a divider above each. */
 type Group = List | { title: string; lists: List[] }
 type Section = { title: string; groups: Group[] }
 
@@ -90,10 +90,10 @@ export const SECTIONS: Section[] = [
         ],
       },
       {
-        title: 'Backend',
+        title: 'TypeScript',
         lists: [
           {
-            title: 'TypeScript',
+            title: 'Backend',
             pages: [
               { slug: 'sdks/express', label: 'Express' },
               { slug: 'sdks/nestjs', label: 'NestJS' },
@@ -103,32 +103,32 @@ export const SECTIONS: Section[] = [
               { slug: 'sdks/koa', label: 'Koa' },
             ],
           },
-          {
-            title: 'Python',
-            pages: [
-              { slug: 'sdks/fastapi', label: 'FastAPI' },
-              { slug: 'sdks/django', label: 'Django' },
-            ],
-          },
-          {
-            title: 'Go',
-            pages: [
-              { slug: 'sdks/go', label: 'Go SDK' },
-              { slug: 'sdks/gin', label: 'Gin' },
-              { slug: 'sdks/fiber', label: 'Fiber' },
-              { slug: 'sdks/echo', label: 'Echo' },
-              { slug: 'sdks/chi', label: 'chi' },
-            ],
-          },
-          {
-            title: 'PHP',
-            pages: [{ slug: 'sdks/laravel', label: 'Laravel' }],
-          },
-          {
-            title: 'Java',
-            pages: [{ slug: 'sdks/spring-boot', label: 'Spring Boot' }],
-          },
         ],
+      },
+      {
+        title: 'Python',
+        pages: [
+          { slug: 'sdks/fastapi', label: 'FastAPI' },
+          { slug: 'sdks/django', label: 'Django' },
+        ],
+      },
+      {
+        title: 'Go',
+        pages: [
+          { slug: 'sdks/go', label: 'Go SDK' },
+          { slug: 'sdks/gin', label: 'Gin' },
+          { slug: 'sdks/fiber', label: 'Fiber' },
+          { slug: 'sdks/echo', label: 'Echo' },
+          { slug: 'sdks/chi', label: 'chi' },
+        ],
+      },
+      {
+        title: 'PHP',
+        pages: [{ slug: 'sdks/laravel', label: 'Laravel' }],
+      },
+      {
+        title: 'Java',
+        pages: [{ slug: 'sdks/spring-boot', label: 'Spring Boot' }],
       },
       {
         title: 'Guides',
