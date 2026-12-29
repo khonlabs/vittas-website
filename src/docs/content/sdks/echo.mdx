@@ -200,6 +200,19 @@ e.Validator = vittasecho.Rules(&Validator{}) // [!code highlight]
 e.Renderer = vittasecho.Views(&echo.TemplateRenderer{Template: pages}) // [!code highlight]
 ```
 
+## Proxies and batches
+
+`middleware.Proxy` has a client of its own. With this line it has a step, and the app behind it continues the trace:
+
+```go
+e.Use(middleware.ProxyWithConfig(middleware.ProxyConfig{
+	Balancer:  balancer,
+	Transport: vittas.Transport(nil), // [!code highlight]
+}))
+```
+
+When a handler takes a batch and gives each part to your own app with `e.ServeHTTP(recorder, part)`, each part is a request of its own, inside the trace of the batch.
+
 ## Good to know
 
 - A binder or JSON serializer of your own is a part of the handler. Those of Echo have a step.

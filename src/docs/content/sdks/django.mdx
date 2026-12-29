@@ -170,7 +170,7 @@ When the input is wrong, the step says which fields and which rules they broke. 
 | --- | --- |
 | [Celery](https://docs.celeryq.dev) | A trace for every task. It continues the trace of the request that sent it. The worker needs nothing |
 | Tasks of Django 6 | A trace for every task. One that runs in another process doesn't continue the trace of the request, because Django stores nothing with it that could lead back |
-| Consumers of Channels | A trace for every message that arrives |
+| Consumers of Channels | A trace for every message of a WebSocket. An `AsyncConsumer` that answers over HTTP is a request, with its route in the `URLRouter` |
 | Strawberry and Graphene | Every operation is its own route, such as `QUERY Feed`, with a step for each resolver that you wrote |
 
 ## Show your services
@@ -236,6 +236,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         ...
 ```
+
+## With your own OpenTelemetry
+
+An app that sets up OpenTelemetry keeps it as it is, also with Sentry. The SDK runs beside it, sends its own data to Vittas, and adds nothing to yours. Spans that your app makes itself only go where your setup sends them. Without a setup of your own, they go to Vittas.
 
 ## What it doesn't measure
 

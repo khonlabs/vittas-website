@@ -66,7 +66,7 @@ The SDK for [Gorilla Mux](https://github.com/gorilla/mux) 1.8 sends every step o
   </Step>
 </Steps>
 
-Your router stays a `*mux.Router`. The routers that `Subrouter()` makes need nothing, and routes that you add after `vittasmux.Handler` are measured too, until the first request.
+Your router stays a `*mux.Router`. The routers that `Subrouter()` makes need nothing, and routes that you add after `vittasmux.Handler` are measured too, until the first request. Call `vittasmux.Handler` before any server uses the router, because it changes its list of middleware.
 
 ## A full example
 
@@ -193,6 +193,18 @@ r.PathPrefix("/api").Handler(http.StripPrefix("/api", vittasmux.Handler(api))) /
 
 The request still counts once, and has its whole route: `GET /api/orders/{id}`.
 
+A `http.StripPrefix` around `vittasmux.Handler` takes its part away before the SDK sees the request, so the route shows without it. Put `Handler` outside to keep it.
+
+## Proxies and batches
+
+`httputil.ReverseProxy` has a client of its own. With this line its request has a step, and the app behind it continues the trace:
+
+```go
+proxy.Transport = vittas.Transport(nil)
+```
+
+When a handler sends the parts of a batch through its own router, each with a writer of its own such as `httptest.ResponseRecorder`, each part is a request of its own, inside the one that the caller sent.
+
 ## Say why a handler failed
 
 A handler of `net/http` returns no error, so say why it failed:
@@ -219,6 +231,7 @@ order, err := orders.Find(r.Context(), mux.Vars(r)["id"])
 
 - `NotFoundHandler` and `MethodNotAllowedHandler` are no steps of their own. Their requests are counted.
 - A middleware gets a function of the SDK as `next`. If yours asks for the type of `next`, use `mux.CurrentRoute(r).GetHandler()` instead, which gives your own handler.
+- A handler inside another function, such as `handlers.CompressHandler(create)`, is one step with the name of the function around it.
 - After `http.MaxBytesReader` refused a body, the connection isn't closed right away.
 
 ## Next steps

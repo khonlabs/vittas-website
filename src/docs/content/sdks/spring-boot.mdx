@@ -299,6 +299,9 @@ The [reference](/docs/reference/sdk-java) has every method.
 
 An app that already sends traces with the Java agent or the starter of OpenTelemetry, or with Micrometer Tracing, keeps its setup and everything it sends. The SDK runs beside it, and Vittas gets complete traces of its own. Both measure, so your app pays for both. When you want only one, remove the other.
 
+- **Set `vittas.endpoint` and `vittas.api-key` in such an app.** The variables that start with `OTEL_` are for all of OpenTelemetry, so your own setup would send to Vittas as well, and you would see everything twice.
+- **A request to another service continues the trace of your own setup**, which wrote its `traceparent` first. In Vittas, the other service then has a trace of its own.
+
 An app without OpenTelemetry can use its API once it has started, such as `GlobalOpenTelemetry.getTracer("shop")`. Those spans show up in Vittas inside the step that made them. Ask for the tracer where you use it and not in a static field, because one that you get before the app has started does nothing.
 
 ## When Vittas doesn't answer
@@ -309,7 +312,16 @@ Your app doesn't notice. What it measured waits in memory, up to 16 MB each of t
 
 - **Requests to Spring WebFlux.** Their steps run in pieces on many threads, so nothing outside your app can tell safely which step is inside which. The SDK says so when such an app starts. Logs, metrics and background work are sent.
 - **Classes and methods that are `final`, and methods that a bean calls on itself.** Spring can't get in between either, as with `@Transactional`.
-- **Services that your app could tell from an object in their place.** Those have an `equals` or an annotation of your own, a private method that Spring calls, such as one with `@Scheduled`, or fields that other classes read. They work as always, and `Vittas.trace` measures a piece of their work.
+- **Services that your app could tell from an object in their place.** They work as always, and `Vittas.trace` measures a piece of their work. Those are services
+  - with an `equals` of their own, or an annotation of your app on the class or a method
+  - with a private method that Spring calls, such as one with `@Scheduled`
+  - with fields or private methods that other code uses, such as a nested class
+  - that are one of several with the same interface of your app, or have an interface with a type, such as `Handler<OrderPlaced>`
+  - that are made more than once, are `Serializable`, or are the answer of a controller
+  - in Kotlin with a `suspend` function
+- **What a `suspend` function does after it waited for the first time.** It goes on in another thread, which doesn't know the request.
+- **Requests to Actuator on a port of its own.**
+- **What a `@MessageExceptionHandler` makes of an exception.** The message counts as failed, also when the handler answered it. A STOMP message whose body can't be read has no trace.
 - **Work in thread pools of a class of their own**, such as `ScheduledThreadPoolExecutor`. It runs as always, but doesn't show up in its request. Use `Vittas.wrap`.
 - **What a method that gives a `Mono` or `Flux` does** after it returned.
 - **Clients that your code makes itself**, such as `RestClient.create()` and `new RestTemplate()`. Use the builder that Spring Boot gives you. Feign is not measured.

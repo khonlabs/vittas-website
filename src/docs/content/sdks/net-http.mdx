@@ -229,6 +229,8 @@ order, err := orders.Find(r.Context(), r.PathValue("id"))
 
 - When you set the API key or `Layers` in code, give them to the `Handler` that you call first.
 - Only `http.ServeMux` and types that embed it can say their route. For [chi](/docs/sdks/chi) and [Gorilla Mux](/docs/sdks/gorilla-mux), use their own SDKs.
+- `h2c.NewHandler` of `golang.org/x/net` takes over the connection, so put the SDK inside it: `h2c.NewHandler(vittashttp.Handler(mux), server)`. The `Protocols` of `http.Server` need nothing.
+- When a handler calls `WriteHeader` twice, the line that `net/http` logs about it names a file of the SDK.
 - After `http.MaxBytesReader` refused a body, the connection isn't closed right away.
 
 ## Next steps

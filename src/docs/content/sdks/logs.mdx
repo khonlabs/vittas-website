@@ -129,6 +129,10 @@ A log is sent the way your app wrote it, except for values that are named like a
 
 This covers names that contain password, secret, token, authorization, cookie, API key, private key or credential, in text and in attributes.
 
+### Lines about an error
+
+A line about an error often repeats what a database or a parser said, such as the email that is already taken. In TypeScript, Python, Go, Java and .NET, the SDK takes such values out of lines at the level `error` and above, the same way as in [errors](/docs/sdks/privacy#what-is-sent). They become `?`. In Python and Java this also covers what libraries write at any level, such as Django and Tomcat. Your own lines at other levels stay as you wrote them.
+
 <Warning>
   The SDK can't recognize other private data, such as a name or an address in a sentence. Don't write to a log what must not leave your app.
 </Warning>

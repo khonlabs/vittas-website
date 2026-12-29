@@ -3,7 +3,7 @@ title: "Trace a Koa app with Vittas"
 description: "Install the Vittas SDK for Koa 2.13 or 3 and see middleware before and after next(), guards, routes, handlers, services and queries by name."
 ---
 
-The SDK for [Koa](https://koajs.com) 2.13 and 3 sends every step of your app to Vittas: middleware, guards, body parsers, handlers, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later.
+The SDK for [Koa](https://koajs.com) 2.13 and 3 sends every step of your app to Vittas: middleware, guards, body parsers, handlers, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later. Requests that your app makes with `fetch` show up on Node.js, and on Bun 1.5 or later.
 
 ## Install
 
@@ -247,6 +247,8 @@ It works with every server that is built on `graphql`, such as Apollo Server and
 When Zod, Valibot, Joi or Yup rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. The value that the caller sent is not in it.
 
 For this, the validator has to throw its error, and the first function of your app turns it into an answer. A function that catches the error and answers by itself hides the fields.
+
+With `routing-controllers`, set `defaultErrorHandler: false`. Otherwise it answers errors by itself, and a failed request shows no error.
 
 ## Next steps
 

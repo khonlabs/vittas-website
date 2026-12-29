@@ -3,7 +3,7 @@ title: "Trace an Elysia app with Vittas"
 description: "Install the Vittas SDK for Elysia v1 and see hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services and queries by name."
 ---
 
-The SDK for [Elysia](https://elysiajs.com) v1 sends every step of your app to Vittas: hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later.
+The SDK for [Elysia](https://elysiajs.com) v1 sends every step of your app to Vittas: hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later. Requests that your app makes with `fetch` show up on Node.js, and on Bun 1.5 or later.
 
 ## Install
 
@@ -209,6 +209,10 @@ const schema = traceGraphQL(makeExecutableSchema({ typeDefs, resolvers }))
 ```
 
 It works with every server that is built on `graphql`, such as Apollo Server and GraphQL Yoga. [More about GraphQL](/docs/sdks/services-and-jobs#graphql).
+
+## With @elysiajs/opentelemetry
+
+That plugin reads the same `OTEL_EXPORTER_OTLP_*` variables. It then sends its own steps to Vittas too, with the headers, cookies and bodies of your requests in them, and every request counts twice. Remove it, or give it an exporter with another address.
 
 ## Good to know
 

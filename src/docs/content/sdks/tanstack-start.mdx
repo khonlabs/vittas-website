@@ -3,7 +3,7 @@ title: "Trace a TanStack Start app with Vittas"
 description: "Install the Vittas SDK for TanStack Start and see middleware, guards, loaders, server functions, server routes, pages and queries by name."
 ---
 
-The SDK for [TanStack Start](https://tanstack.com/start) sends every step of your app to Vittas: middleware, guards, `beforeLoad`, loaders, server functions, server routes, the drawing of pages, services, database queries and outgoing requests. It also sends logs and metrics. It works with version 1.169 or later on React, on Bun and on Node.js 22.15 or later.
+The SDK for [TanStack Start](https://tanstack.com/start) sends every step of your app to Vittas: middleware, guards, `beforeLoad`, loaders, server functions, server routes, the drawing of pages, services, database queries and outgoing requests. It also sends logs and metrics. It works with version 1.169 or later on React, on Bun and on Node.js 22.15 or later. Requests that your app makes with `fetch` show up on Node.js, and on Bun 1.5 or later.
 
 Your app has to run on a server that stays up, with or without Nitro. On Cloudflare Workers the SDK does nothing.
 
@@ -215,7 +215,9 @@ GET /orders/$orderId       request   27.3 ms   200
 When the browser calls a server function, that is a request of its own, such as `/_serverFn/server/orders/getOrder`.
 
 - `redirect()`, `notFound()` and a `Response` that you throw are answers, not errors.
-- Start answers with status 200 when a server function fails, and when a part of a page fails after the first part was sent. Both count as failures.
+- Input that the validator of the called function refuses is no failure, although Start answers it with status 200.
+- Any other error counts, also `throw new Error('Too young')` in a validator of your own. When the caller is to blame, call `setResponseStatus(400)` before you throw it.
+- Start also answers with status 200 when a server function fails, and when a part of a page fails after the first part was sent. Both count as failures.
 
 ## Name your steps
 

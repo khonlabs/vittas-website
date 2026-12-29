@@ -235,6 +235,10 @@ except PaymentError as error:
 
 An answer with a 4xx status means that your app works correctly, so its errors don't count as failures.
 
+## With your own OpenTelemetry
+
+An app that sets up OpenTelemetry keeps it as it is, also with Sentry. The SDK runs beside it, sends its own data to Vittas, and adds nothing to yours. Spans that your app makes itself only go where your setup sends them. Without a setup of your own, they go to Vittas.
+
 ## What it doesn't measure
 
 - **Functions and classes without `@trace`.** Python has no place where all of them can be seen without slowing down every call.

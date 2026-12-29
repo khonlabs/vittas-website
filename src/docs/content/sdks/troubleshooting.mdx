@@ -15,7 +15,8 @@ When something your app does is missing in Vittas, the log of your app is the fi
 | `... answered HTTP 503` | The receiver has too much waiting. The data is sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
 | `... answered HTTP 404` | Something else listens at this address, or your proxy doesn't know the receiver yet. Compare it with the address on **Settings > Connect** |
 | `More data is waiting ... than the app should keep in memory` | Vittas was away for too long, so new data is dropped until it is back |
-| `This app already sets up OpenTelemetry` | In Go and Python, the SDK only adds framework steps, and they go where your own setup sends them |
+| `This app already sets up OpenTelemetry` | In Go, the SDK then only adds framework steps, and they go where your own setup sends them |
+| `Bun tells about requests made with fetch from version 1.5 on` | Update Bun to see these requests. Everything else is measured |
 | `Routes that were added before vittasgin.Use are not measured` | Call `vittasgin.Use` right after `gin.New()` or `gin.Default()` |
 | `Sending data works again` | Nothing. The problem is over |
 
@@ -105,7 +106,7 @@ Check that the variables reach the container too. An `.env` file next to a Compo
 </Accordion>
 
 <Accordion title="Every request shows twice">
-  Something else measures requests too. Remove `@hono/otel`, in Go `otelgin`, `otelhttp` and similar middleware, and in Laravel your own setup of OpenTelemetry. In Hono, wrap only the app that gets the requests, not the ones you add with `app.route()`.
+  Something else measures requests too. Remove `@hono/otel` and `@elysiajs/opentelemetry`. In a Go app that sets up OpenTelemetry itself, remove `otelgin`, `otelhttp` and similar middleware. In Laravel and Spring Boot, your own setup of OpenTelemetry must not send to Vittas as well. In Hono, wrap only the app that gets the requests, not the ones you add with `app.route()`.
 </Accordion>
 
 <Accordion title="A Spring Boot app shows no requests">

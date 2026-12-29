@@ -3,7 +3,7 @@ title: "Trace an ASP.NET Core app with Vittas"
 description: "Add one line to an ASP.NET Core app on .NET 10 or later, and see middleware, filters, controllers, services and queries of each request by name."
 ---
 
-The SDK for [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) sends every step of your app to Vittas: middleware, filters, model binding, controllers, minimal APIs, Razor Pages, SignalR, gRPC, database queries and outgoing requests. It also sends logs and metrics. You add one line, and the rest of your code stays as it is.
+The SDK for [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) sends every step of your app to Vittas: middleware, filters, model binding, controllers, minimal APIs, Razor Pages, SignalR, gRPC, GraphQL, database queries and outgoing requests. It also sends logs and metrics. You add one line, and the rest of your code stays as it is.
 
 It needs .NET 10 or later, and the package has no dependencies.
 
@@ -205,6 +205,9 @@ When model binding, data annotations or FluentValidation reject a request, the s
 | SignalR | A trace for every message to a hub |
 | gRPC | The status of the call decides whether it failed |
 | RabbitMQ, MassTransit and Quartz | A trace for every message or run. A message continues the trace of the request that sent it |
+| GraphQL with [Hot Chocolate](https://chillicream.com/docs/hotchocolate) 13 or later | Every operation is its own route, such as `query Orders`, with its resolvers and DataLoaders as steps. An event of a subscription is a trace of its own |
+
+An error of GraphQL comes with status 200, so what a resolver threw decides whether the request failed. An error with a code of your own, such as `OUT_OF_STOCK`, is an answer for the caller and no failure.
 
 ## Show your services
 
@@ -215,7 +218,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.TraceWithVittas<IOrderService>(); // [!code highlight]
 ```
 
-Whoever asks for `IOrderService` then gets an object that has this interface and calls your service. Code that casts it to `OrderService` fails, so leave out the line for such a service.
+Whoever asks for `IOrderService` then gets an object that has this interface and calls your service. Code that casts it to `OrderService` fails, so leave out the line for such a service. `ValidateOnBuild` can't look into the service anymore, so a missing dependency shows up when someone first asks for it.
 
 Anywhere else, name the work where it matters:
 
@@ -235,10 +238,10 @@ Commands of StackExchange.Redis need one line, where the app connects:
 var redis = Vittas.TraceRedis(await ConnectionMultiplexer.ConnectAsync("localhost"));
 ```
 
-So do messages of other queues, and a `BackgroundService` that wakes up from time to time. Make their work a [job](/docs/sdks/services-and-jobs#background-jobs):
+So do messages of other queues, and a `BackgroundService` that wakes up from time to time. Make each round a [job](/docs/sdks/services-and-jobs#background-jobs), and not the loop around it:
 
 ```csharp
-await Vittas.Job("nightly report", () => SendReportAsync());
+await Vittas.Job("clean up", () => CleanUpAsync(stoppingToken));
 ```
 
 When your code catches an exception and answers by itself, say what went wrong:
@@ -269,7 +272,17 @@ A name such as `RequireUser` or `ApiKeyAuthFilter` says that a middleware or fil
 
 ## With your own OpenTelemetry
 
-The SDK works next to it. Yours gets the same data as before, and `Activity.Current` is what it would be without the SDK.
+The SDK works next to it. Yours gets the same data as before, and the other way around.
+
+`Activity.Current` is what it would be without the SDK, apart from two cases. When a reader of Npgsql was opened without `await` before your own activity started, closing it makes the one before yours the current one. And in an app without OpenTelemetry, a `Vittas.Job` has an activity of its own.
+
+## With Native AOT
+
+An app that is trimmed or compiled ahead of time sends the same steps, with three exceptions:
+
+- `TraceWithVittas` does nothing, and the SDK says so in your terminal. Use `Vittas.Trace` inside of the service.
+- Hot Chocolate has no steps.
+- Work for `Vittas.Trace` that returns a `ValueTask` with a `struct` of your own runs without a step. Return a `Task` instead.
 
 ## What it doesn't measure
 
@@ -280,7 +293,9 @@ The SDK works next to it. Yours gets the same data as before, and `Activity.Curr
 - **SQLite and other databases without Entity Framework Core.** Their time counts for the step that calls them.
 - **The connection pool of SqlClient.**
 - **Consumers of MassTransit in an app with its own OpenTelemetry**, unless that has `AddSource("MassTransit")`. The message is there, and the step around the consumer isn't.
-- **An app that is compiled with Native AOT.** Nobody has tried it.
+- **The body of an answer that `HttpClient` gets.** The step ends when its headers are there.
+- **`SqlBulkCopy`, and what a handler of Rebus does.** Put `Vittas.Job` around the work in the handler.
+- **GraphQL with another server than Hot Chocolate.** Each operation is a request to the same route.
 
 ## Next steps
 

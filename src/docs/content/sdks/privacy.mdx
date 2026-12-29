@@ -17,7 +17,7 @@ The SDK runs inside your app, so you should know what it does there. It works fr
 | Data | Example |
 | --- | --- |
 | The names of your steps, and how long they took | `OrderService.create`, 14 ms |
-| Method, path, route and status of a request, with IDs, keys and emails in the path left out | `GET /orders/:id`, 200 |
+| Method, path, route and status of a request, with IDs, keys and emails in the path left out. Other words in a path are sent, such as a username | `GET /orders/:id`, 200 |
 | How big the body was, not what is in it | 2,048 bytes |
 | Queries without their values, and only the name of a Redis command | `SELECT * FROM orders WHERE id = $1`, `GET` |
 | The address of another service, in the same way and without its query string | `https://api.example.com/users/:id` |
@@ -39,6 +39,16 @@ The message of an error holds what your app wrote into it, such as an ID or an e
 - **A mistake in the SDK costs one measurement.** It never throws into your app or replaces an error of yours.
 - **Your app never waits for Vittas.** Only when it ends, the last data is sent first, within 2 seconds at most.
 - **Its only dependencies** are the packages of OpenTelemetry, next to the framework that your app already has. The one for .NET has none.
+
+## What your other services hear
+
+When your app calls another service or sends a message, the header `traceparent` tells it which trace it belongs to. The header ends with a flag that says whether the trace is recorded, and many services with OpenTelemetry keep or drop their own trace by it. So the SDK passes on what was already decided:
+
+1. What your app's own OpenTelemetry decided for the request, if it has one.
+2. Otherwise, the flag that came in with the request.
+3. Otherwise yes, because the trace starts in your app.
+
+**Vittas gets every request either way.** The flag never decides what the SDK sends. Which traces are kept is a [setting of your project](/docs/manage/sampling).
 
 ## When Vittas is down
 

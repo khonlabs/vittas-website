@@ -178,6 +178,21 @@ IReadOnlyDictionary<string, string> Headers()
 
 Gives what a message has to carry, so that its [job](#job) continues this trace. Empty outside of a request or job.
 
+With Kafka, the value of a header is bytes:
+
+```csharp
+// Where you send it
+foreach (var (name, value) in Vittas.Headers())
+{
+    message.Headers.Add(name, Encoding.UTF8.GetBytes(value));
+}
+
+// Where you handle it
+var headers = message.Headers.Select(header =>
+    KeyValuePair.Create(header.Key, Encoding.UTF8.GetString(header.GetValueBytes() ?? [])));
+await Vittas.Job("receipts", () => SendReceiptAsync(message), headers);
+```
+
 [More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
 
 ### TraceRedis

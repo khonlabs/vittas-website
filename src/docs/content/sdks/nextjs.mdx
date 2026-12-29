@@ -3,7 +3,7 @@ title: "Trace a Next.js app with Vittas"
 description: "Install the Vittas SDK for Next.js 15 or 16 and see the proxy, pages, route handlers, server actions, services and queries of each request by name."
 ---
 
-The SDK for [Next.js](https://nextjs.org) 15 and 16 sends every step of your app to Vittas: the proxy, pages, route handlers, server actions, services, database queries and outgoing requests. It also sends logs and metrics. It works with the App Router and the Pages Router, on Bun and on Node.js 22.15 or later.
+The SDK for [Next.js](https://nextjs.org) 15 and 16 sends every step of your app to Vittas: the proxy, pages, route handlers, server actions, services, database queries and outgoing requests. It also sends logs and metrics. It works with the App Router and the Pages Router, on Bun and on Node.js 22.15 or later. Requests that your app makes with `fetch` show up on Node.js, and on Bun 1.5 or later.
 
 Your app has to run on a server that stays up, with `next start` or in a container. The SDK sends in the background, so it doesn't fit platforms that stop your code after each answer, such as Vercel.
 

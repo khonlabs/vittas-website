@@ -161,6 +161,7 @@ Import them from the package of your framework, such as `@vittas/express`. They 
 ```ts
 traceService(object, name)
 traceService(Class)
+traceService(fn, name)
 ```
 
 Shows every method of an object or a class as a step, such as `orders.create`. Methods that end within 1 ms, don't fail and call nothing are left out.
@@ -175,6 +176,10 @@ Shows every method of an object or a class as a step, such as `orders.create`. M
 
 <Field name="Class" type="class">
   A class instead of an object. Its static methods are included.
+</Field>
+
+<Field name="fn" type="function">
+  One `async` or arrow function that is the whole service. Use the function that you get back.
 </Field>
 
 ```ts src/orders.ts

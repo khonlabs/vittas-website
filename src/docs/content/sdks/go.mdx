@@ -175,7 +175,9 @@ Nothing can reach a driver that your app doesn't hand over, so change the line w
   </Tab>
 </Tabs>
 
-Run `go mod tidy` afterwards. Queries outside of a request or job, such as migrations while your app starts, are not measured. See [databases](/docs/sdks/databases) for what a query shows.
+Run `go mod tidy` afterwards. The time that a query waits for a free connection of `*sql.DB` counts for the function that asked, because `database/sql` tells nobody about it. The metric **Waiting for a connection** shows it for the whole app, and `vittaspgx` has a step for it.
+
+Queries outside of a request or job, such as migrations while your app starts, are not measured. See [databases](/docs/sdks/databases) for what a query shows.
 
 ## Outgoing requests
 
@@ -186,6 +188,8 @@ client := &http.Client{Transport: vittas.Transport(nil), Timeout: 5 * time.Secon
 ```
 
 They carry the trace on, so another app with Vittas or OpenTelemetry continues it.
+
+The default client gets its transport when your app starts. Make your router with the SDK, or call `vittas.Start`, before you use that client.
 
 ## Background work
 
@@ -215,7 +219,7 @@ func main() {
 }
 ```
 
-The SDK leaves signals such as `SIGTERM` to your app, because Go has no way to add to what your app does with them.
+`Flush` takes 2 seconds at most, and says in your terminal how much did not arrive in that time. The SDK leaves signals such as `SIGTERM` to your app, because Go has no way to add to what your app does with them.
 
 <Note>
   Go runs nothing after a panic that no code catches. The SDK keeps what Go prints in a file and sends it when your app starts again, so this needs a disk that is still there after a restart. A panic inside `vittas.Go` and `vittas.RunJob` is sent before the process ends. Go has only one place for such a file. When your app calls `debug.SetCrashOutput` as well, the later call wins and the other one gets nothing.
@@ -223,9 +227,9 @@ The SDK leaves signals such as `SIGTERM` to your app, because Go has no way to a
 
 ## What Go can't do
 
-- **Work that gets no `ctx` is matched to its request by its goroutine.** This works up to Go 1.27, and not in an app that sets its own labels with `runtime/pprof`. Pass `ctx` on, and it always works.
+- **Work that gets no `ctx` is matched to its request by its goroutine**, until the request ends. Work that goes on after the answer needs `ctx` or `vittas.Go`. This works up to Go 1.27, and not in an app that sets its own labels with `runtime/pprof`. Pass `ctx` on, and it always works.
 - **The server of gRPC is not measured.** Use `vittas.RunJob` in an interceptor.
-- **An app that already sets up OpenTelemetry keeps its setup.** The SDK then only adds its steps to it. To let the SDK do all of it, remove middleware such as `otelgin` and `otelhttp`, or every request shows twice.
+- **An app that already sets up OpenTelemetry keeps its setup.** The SDK then only adds its steps to it, and sends no logs and metrics. Remove middleware such as `otelgin` and `otelhttp` from such an app, or every request shows twice. What your own setup collects is not cleaned by the SDK, such as the query strings of `otelhttp`. To let the SDK do all of it, remove your setup.
 
 ## Next steps
 

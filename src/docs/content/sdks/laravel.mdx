@@ -293,7 +293,7 @@ Laravel's events for Redis are on with the package. A listener for `*` gets thos
 
 ## What it doesn't measure
 
-- **An app with its own OpenTelemetry.** The package doesn't join it, so both would send the same request. [Send to Vittas with yours](/docs/sdks/opentelemetry), or remove it and use this package, which shows more.
+- **An app with its own OpenTelemetry.** The package doesn't use it and leaves it as it is. When yours also sends to Vittas, each request is there twice, so send only one of them there.
 - **Methods of your own classes** without [the extension](#show-your-services), which includes the resolvers of Lighthouse.
 - **Handlers of exceptions** in `bootstrap/app.php`. The exception itself is there.
 - **Ticks and concurrent tasks of Octane, and messages of Laravel Reverb.**
