@@ -86,55 +86,191 @@ Permissions of Django, REST Framework and Ninja, and everything in `fastapi.secu
 
 ## Functions
 
-All of them come from the package `vittas`, and do nothing while the SDK is off.
+Import them from the package `vittas`. They do nothing while the SDK is off, and your own code still runs.
 
-### Steps and errors
+| Function | Use it to |
+| --- | --- |
+| [`trace`](#trace) | Show a function, a class or a part of a function as steps |
+| [`record_error`](#record_error) | Say what went wrong when you catch an exception |
+| [`job`](#job) | Give work outside of a request its own trace |
+| [`headers`](#headers) | Let a job continue the trace of its request |
+| [`counter`](#counter), [`histogram`](#histogram), [`gauge`](#gauge) | Send your own metrics |
+| [`start`](#start) | Start the SDK without FastAPI or Django |
+| [`flush`](#flush) | Send what is waiting before your process ends |
 
-<Field name="trace" type="decorator">
-  Above a function, shows it as a step. Above a class, shows every public method, such as `OrderService.create`. A generator is not measured. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
-</Field>
+### trace
 
-<Field name="trace(name)" type="for with, or as a decorator">
-  Shows a part of a function as a step, such as `with trace("render the invoice"):`. As a decorator, it gives a function another name.
-</Field>
+```python
+@trace
+@trace(name)
+with trace(name): ...
+```
 
-<Field name="record_error(error)" type="None">
-  Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
-</Field>
+Above a function, it shows the function as a step. Above a class, it shows every public method, such as `OrderService.create`. With a name, it shows the code in a `with` block, or gives a function another name.
 
-### Background work
+A generator is not measured. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
 
-<Field name="job(name, headers=None)" type="for with, or as a decorator">
-  Runs one background job as a trace of its own. With the headers of a message, it continues the trace of the request that sent it.
-</Field>
+```python
+from vittas import trace
 
-<Field name="headers()" type="dict[str, str]">
-  Gives what a message has to carry for that. Empty outside of a request or job.
-</Field>
+@trace
+class OrderService:
+    def create(self, item: str) -> dict:
+        return {"id": "ord_1", "item": item}
 
-### Metrics
+@trace("work out the price")
+def price_of(amount: float) -> float:
+    return amount * 1.07
 
-<Field name="counter(name, *, unit, description)" type="has add(value, attributes)">
-  Counts something that happens.
-</Field>
+def send_invoice(order: dict) -> None:
+    with trace("render the invoice"):
+        render(order)
+```
 
-<Field name="histogram(name, *, unit, description, boundaries)" type="has record(value, attributes)">
-  Measures something whose size matters. `boundaries` are the sizes that it is sorted into, when the usual ones don't fit your numbers.
-</Field>
+[More about services](/docs/sdks/services-and-jobs#services)
 
-<Field name="gauge(name, read, *, unit, description, attributes)" type="None">
-  Calls `read` every 30 seconds and sends the number.
-</Field>
+### record_error
 
-### Start and stop
+```python
+record_error(error)
+```
 
-<Field name="start(**options)" type="None">
-  Starts the SDK in a process without FastAPI or Django, such as the worker of a queue. It takes the options above.
-</Field>
+Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer. An exception that nobody catches is recorded without it.
 
-<Field name="flush()" type="None">
-  Sends everything that is waiting, which takes at most two seconds. The SDK does it when your app ends.
-</Field>
+```python
+from vittas import record_error
+
+def pay(order: dict) -> tuple[dict, int]:
+    try:
+        charge(order)
+    except PaymentError as error:
+        record_error(error)
+        return {"detail": "Try again later"}, 502
+    return {"status": "paid"}, 200
+```
+
+### job
+
+```python
+@job(name)
+with job(name, headers=None): ...
+```
+
+Runs one background job as a trace of its own, with the errors that it raises. With the [headers](#headers) of a message, it continues the trace of the request that sent it.
+
+Use one name for each kind of job. An ID in it would make every run a job of its own.
+
+```python
+from vittas import job
+
+@job("nightly report")
+def send_report() -> None: ...
+
+def on_message(message) -> None:
+    with job("receipts", headers=message.headers):
+        send_receipt(message)
+```
+
+[More about background jobs](/docs/sdks/services-and-jobs#background-jobs)
+
+### headers
+
+```python
+headers()
+```
+
+Gives what a message has to carry, so that its [job](#job) continues this trace. It returns a `dict[str, str]`, which is empty outside of a request or job.
+
+```python
+from vittas import headers
+
+queue.send(body, headers=headers())
+```
+
+[More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
+
+### counter
+
+```python
+counter(name, *, unit="", description="")
+```
+
+Counts something that happens. It returns an object with `add(value, attributes)`. Create it once, at the top of a module.
+
+```python
+from vittas import counter
+
+orders_created = counter("orders.created", description="Orders that were paid")
+
+orders_created.add(1, {"plan": "pro"})
+```
+
+### histogram
+
+```python
+histogram(name, *, unit="", description="", boundaries=None)
+```
+
+Measures something whose size matters. It returns an object with `record(value, attributes)`. `boundaries` are the sizes that it is sorted into, when the usual ones don't fit your numbers.
+
+```python
+import time
+from vittas import histogram
+
+email_duration = histogram("email.duration", unit="ms")
+
+start = time.perf_counter()
+send_email()
+email_duration.record((time.perf_counter() - start) * 1000, {"template": "receipt"})
+```
+
+### gauge
+
+```python
+gauge(name, read, *, unit="", description="", attributes=None)
+```
+
+Sends a number that goes up and down. The SDK calls `read` every 30 seconds.
+
+```python
+from vittas import gauge
+
+gauge("queue.length", lambda: len(waiting))
+```
+
+[More about metrics](/docs/sdks/metrics#add-your-own)
+
+### start
+
+```python
+start(**options)
+```
+
+Starts the SDK in a process without FastAPI or Django, such as a worker. It takes the same [options](#options). Calling it again does nothing.
+
+```python
+import vittas
+
+vittas.start(service="receipts-worker")
+```
+
+[More about workers](/docs/sdks/services-and-jobs#a-worker-without-a-web-server)
+
+### flush
+
+```python
+flush()
+```
+
+Sends what is waiting now, and waits two seconds at most. You only need it before `os._exit()`, because the SDK sends by itself when your app ends.
+
+```python
+import os
+import vittas
+
+vittas.flush()
+os._exit(0)
+```
 
 ## Fixed values
 

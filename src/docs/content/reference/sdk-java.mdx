@@ -66,59 +66,165 @@ The SDK reads the [same variables](/docs/reference/sdk#environment-variables) as
 
 ## Methods
 
-All of them are static methods of `Vittas`. In an app without an API key, such as in its tests, they only run your code.
+All of them are static methods of `io.github.khonlabs.vittas.Vittas`. In an app without an API key, such as in its tests, they only run your code.
 
-### Steps and errors
+| Method | Use it to |
+| --- | --- |
+| [`trace`](#trace) | Show a piece of code as a step, or measure a client that is not a bean |
+| [`recordError`](#recorderror) | Say what went wrong when you catch an exception |
+| [`job`](#job) | Give work that Spring doesn't know its own trace |
+| [`headers`](#headers) | Let a job continue the trace of its request |
+| [`wrap`](#wrap) | Keep the trace on a thread of your own |
+| [`counter`](#counter), [`histogram`](#histogram), [`gauge`](#gauge) | Send your own metrics |
+| [`flush`](#flush) | Send what is waiting now |
 
-<Field name="trace(String name, Work work)" type="what work gives back">
-  Shows a piece of code as a step, such as `render the invoice`. For code that is not a method of a bean, or one that a bean calls on itself. It also takes work that gives nothing back. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
-</Field>
+### trace
 
-<Field name="trace(HttpClient client)" type="HttpClient">
-  Measures the requests of a client that is not a bean.
-</Field>
+```java
+<T> T trace(String name, Work<T> work)
+void trace(String name, Task task)
+HttpClient trace(HttpClient client)
+```
 
-<Field name="recordError(Throwable thrown)" type="void">
-  Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
-</Field>
+With a name, it shows a piece of code as a step, and returns what the code returns. Use it for code that is not a method of a bean, or for a method that a bean calls on itself. The code may throw what it wants. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
 
-### Background work
+With an `HttpClient`, it measures the requests of a client that is not a bean.
 
-<Field name="job(String name, Task task)" type="void">
-  Runs one background job that nobody asked for, such as one of a schedule, as a trace of its own.
-</Field>
+```java
+Invoice invoice = Vittas.trace("render the invoice", () -> renderer.render(order));
 
-<Field name="job(String name, Map<String, String> headers, Task task)" type="void">
-  Runs one job of a queue. With the headers of the message, it continues the trace of the request that sent it.
-</Field>
+HttpClient client = Vittas.trace(HttpClient.newHttpClient());
+```
 
-<Field name="headers()" type="Map<String, String>">
-  Gives what a message has to carry for that. Empty outside of a request or job.
-</Field>
+[More about services](/docs/sdks/services-and-jobs#services)
 
-<Field name="wrap(Runnable task)" type="Runnable">
-  Makes work on a thread that Spring doesn't manage belong to the request or job that starts it.
-</Field>
+### recordError
 
-### Metrics
+```java
+void recordError(Throwable thrown)
+```
 
-<Field name="counter(String name, String unit, String description)" type="Counter">
-  Counts something that happens, with `add(value)` or `add(value, attributes)`. The unit and description can be left out.
-</Field>
+Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
 
-<Field name="histogram(String name, String unit, String description)" type="Histogram">
-  Measures something whose size matters, with `record(value)` or `record(value, attributes)`. The unit and description can be left out.
-</Field>
+```java
+try {
+  payments.charge(order);
+} catch (PaymentException e) {
+  Vittas.recordError(e);
+  return ResponseEntity.status(502).body("Try again later");
+}
+```
 
-<Field name="gauge(String name, String unit, String description, DoubleSupplier read)" type="void">
-  Calls `read` every 30 seconds and sends the number. The unit and description can be left out.
-</Field>
+### job
 
-### Sending
+```java
+void job(String name, Task task)
+void job(String name, Map<String, String> headers, Task task)
+```
 
-<Field name="flush()" type="void">
-  Sends everything that is waiting, which takes at most two seconds. Spring does it when your app ends.
-</Field>
+Runs one background job that Spring doesn't know as a trace of its own. With the [headers](#headers) of a message, it continues the trace of the request that sent it.
+
+Use one name for each kind of job. An ID in it would make every run a job of its own.
+
+```java
+Vittas.job("nightly report", this::sendReport);
+
+Vittas.job("receipts", message.getHeaders(), () -> sendReceipt(message));
+```
+
+[More about background jobs](/docs/sdks/services-and-jobs#background-jobs)
+
+### headers
+
+```java
+Map<String, String> headers()
+```
+
+Gives what a message has to carry, so that its [job](#job) continues this trace. Empty outside of a request or job.
+
+```java
+message.setHeaders(Vittas.headers());
+```
+
+[More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
+
+### wrap
+
+```java
+Runnable wrap(Runnable task)
+```
+
+Makes work on a thread that Spring doesn't manage belong to the request or job that starts it.
+
+```java
+pool.submit(Vittas.wrap(() -> sendReceipt(message)));
+```
+
+### counter
+
+```java
+Counter counter(String name)
+Counter counter(String name, String unit, String description)
+```
+
+Counts something that happens. It returns an object with `add(value)` and `add(value, attributes)`.
+
+```java
+private static final Counter ORDERS_CREATED =
+    Vittas.counter("orders.created", "", "Orders that were paid");
+
+void paid() {
+  ORDERS_CREATED.add(1, Map.of("plan", "pro"));
+}
+```
+
+### histogram
+
+```java
+Histogram histogram(String name)
+Histogram histogram(String name, String unit, String description)
+```
+
+Measures something whose size matters. It returns an object with `record(value)` and `record(value, attributes)`.
+
+```java
+private static final Histogram EMAIL_DURATION =
+    Vittas.histogram("email.duration", "ms", "Time to send an email");
+
+void sendMeasured() {
+  long start = System.nanoTime();
+  sendEmail();
+  EMAIL_DURATION.record((System.nanoTime() - start) / 1e6);
+}
+```
+
+### gauge
+
+```java
+void gauge(String name, DoubleSupplier read)
+void gauge(String name, String unit, String description, DoubleSupplier read)
+```
+
+Sends a number that goes up and down. The SDK calls `read` every 30 seconds.
+
+```java
+Vittas.gauge("queue.length", () -> waiting.size());
+```
+
+[More about metrics](/docs/sdks/metrics#add-your-own)
+
+### flush
+
+```java
+void flush()
+```
+
+Sends everything that is waiting, which takes at most two seconds. Spring does it when your app ends, so you only need it before you end the process yourself.
+
+```java
+Vittas.flush();
+Runtime.getRuntime().halt(0);
+```
 
 ## Fixed values
 
