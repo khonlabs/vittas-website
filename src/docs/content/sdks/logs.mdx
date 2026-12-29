@@ -131,16 +131,16 @@ Turn them off in code or with a variable:
 
 <Tabs>
 
-```ts Elysia
-new Elysia().use(vittas({ logs: false }))
+```ts Express, Hono, Fastify, Koa
+vittas(app, { logs: false })
 ```
 
 ```ts NestJS
 VittasModule.forRoot({ logs: false })
 ```
 
-```ts Hono, Express, Fastify, Koa
-vittas(app, { logs: false })
+```ts Elysia
+new Elysia().use(vittas({ logs: false }))
 ```
 
 ```python FastAPI

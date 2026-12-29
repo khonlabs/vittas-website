@@ -43,10 +43,12 @@ ${setup.map((line) => `\t${line}`).join('\n')}
   }
 }
 
+/** In the same order as in the menu of the docs. */
 export const LANGUAGES: { language: string; frameworks: Framework[] }[] = [
   {
     language: 'TypeScript',
     frameworks: [
+      wrapped('express', 'Express', "import express from 'express'", 'express()'),
       {
         id: 'nestjs',
         name: 'NestJS',
@@ -60,6 +62,7 @@ import { VittasModule } from '@vittas/nestjs'
 export class AppModule {}`,
         added: [2, 5],
       },
+      wrapped('hono', 'Hono', "import { Hono } from 'hono'", 'new Hono()'),
       {
         id: 'elysia',
         name: 'Elysia',
@@ -70,8 +73,6 @@ import { Elysia } from 'elysia'
 const app = new Elysia().use(vittas())`,
         added: [1, 4],
       },
-      wrapped('hono', 'Hono', "import { Hono } from 'hono'", 'new Hono()'),
-      wrapped('express', 'Express', "import express from 'express'", 'express()'),
       wrapped('fastify', 'Fastify', "import fastify from 'fastify'", 'fastify()'),
       wrapped('koa', 'Koa', "import Koa from 'koa'", 'new Koa()'),
     ],
@@ -80,9 +81,9 @@ const app = new Elysia().use(vittas())`,
     language: 'Go',
     frameworks: [
       go('gin', 'Gin', ['r := gin.Default()', 'vittasgin.Use(r)'], 'github.com/gin-gonic/gin'),
-      go('chi', 'chi', ['r := vittaschi.NewRouter()']),
-      go('echo', 'Echo', ['e := vittasecho.New()']),
       go('fiber', 'Fiber', ['app := vittasfiber.New(fiber.Config{})'], 'github.com/gofiber/fiber/v3'),
+      go('echo', 'Echo', ['e := vittasecho.New()']),
+      go('chi', 'chi', ['r := vittaschi.NewRouter()']),
     ],
   },
   {

@@ -10,8 +10,8 @@ Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is
 ### TypeScript and JavaScript
 
 <Cards>
-  <Card title="Elysia" href="/docs/sdks/elysia">
-    Version 1
+  <Card title="Express" href="/docs/sdks/express">
+    Version 4.17 or 5
   </Card>
 
   <Card title="NestJS" href="/docs/sdks/nestjs">
@@ -22,8 +22,8 @@ Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is
     Version 4 or 5
   </Card>
 
-  <Card title="Express" href="/docs/sdks/express">
-    Version 4.17 or 5
+  <Card title="Elysia" href="/docs/sdks/elysia">
+    Version 1
   </Card>
 
   <Card title="Fastify" href="/docs/sdks/fastify">
@@ -54,16 +54,16 @@ Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is
     1.11 or later
   </Card>
 
-  <Card title="chi" href="/docs/sdks/chi">
-    5.2 or later
+  <Card title="Fiber" href="/docs/sdks/fiber">
+    3.6 or later
   </Card>
 
   <Card title="Echo" href="/docs/sdks/echo">
     5.2 or later
   </Card>
 
-  <Card title="Fiber" href="/docs/sdks/fiber">
-    3.6 or later
+  <Card title="chi" href="/docs/sdks/chi">
+    5.2 or later
   </Card>
 </Cards>
 
@@ -90,7 +90,7 @@ Both ways show requests, errors, databases and calls to other services. The Vitt
 |  | Vittas SDK | Standard OpenTelemetry |
 | --- | --- | --- |
 | Requests, queries, calls to other services | Yes | Yes |
-| Middleware and handlers | Yes | In Express, Fastify, NestJS and Koa |
+| Middleware and handlers | Yes | In Express, NestJS, Fastify and Koa |
 | Guards, pipes, validators, services | Yes, with their names | No |
 | Queue jobs, scheduled jobs, WebSocket messages | Yes | Depends on the library |
 | Logs next to the step that wrote them | The usual loggers without setup | With a log exporter |

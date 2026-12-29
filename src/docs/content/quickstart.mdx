@@ -92,8 +92,8 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
   <Step title="Add it to your code">
     <Tabs>
 
-    ```ts Elysia
-    const app = new Elysia().use(vittas()) // before the first route
+    ```ts Express
+    const app = vittas(express())
     ```
 
     ```ts NestJS
@@ -105,8 +105,8 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     const app = vittas(new Hono())
     ```
 
-    ```ts Express
-    const app = vittas(express())
+    ```ts Elysia
+    const app = new Elysia().use(vittas()) // before the first route
     ```
 
     ```ts Fastify
@@ -122,10 +122,10 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
     vittasgin.Use(r) // before the first route
     ```
 
-    ```go chi, Echo, Fiber
-    r := vittaschi.NewRouter()            // instead of chi.NewRouter()
-    e := vittasecho.New()                 // instead of echo.New()
+    ```go Fiber, Echo, chi
     app := vittasfiber.New(fiber.Config{}) // instead of fiber.New()
+    e := vittasecho.New()                 // instead of echo.New()
+    r := vittaschi.NewRouter()            // instead of chi.NewRouter()
     ```
 
     ```python FastAPI
@@ -145,7 +145,7 @@ You need [Docker](https://docs.docker.com/get-docker/) 25 or later with Compose 
 
     </Tabs>
 
-    The page of your framework has the full example: [Elysia](/docs/sdks/elysia), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Express](/docs/sdks/express), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Gin](/docs/sdks/gin), [chi](/docs/sdks/chi), [Echo](/docs/sdks/echo), [Fiber](/docs/sdks/fiber), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
+    The page of your framework has the full example: [Express](/docs/sdks/express), [NestJS](/docs/sdks/nestjs), [Hono](/docs/sdks/hono), [Elysia](/docs/sdks/elysia), [Fastify](/docs/sdks/fastify), [Koa](/docs/sdks/koa), [Gin](/docs/sdks/gin), [Fiber](/docs/sdks/fiber), [Echo](/docs/sdks/echo), [chi](/docs/sdks/chi), [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django), [Spring Boot](/docs/sdks/spring-boot) or [Laravel](/docs/sdks/laravel). Anything else connects with [standard OpenTelemetry](/docs/sdks/opentelemetry).
   </Step>
   <Step title="Call your API once">
     Start your app and send it a request. The page in Vittas changes by itself when the trace arrives, and has a button to open it.

@@ -1,7 +1,8 @@
 import { useParams } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
-import { firstOf, HOME, pathOf, sectionOf, SECTIONS } from '../navigation'
+import { firstOf, HOME, type Page, pathOf, sectionOf, SECTIONS } from '../navigation'
 import { DocsLink } from './docs-link'
+import { Logo } from './logo'
 
 export const SIDEBAR_ID = 'docs-menu'
 
@@ -32,21 +33,37 @@ export function Sidebar() {
         ))}
       </ul>
       <div className="menu-pages">
-        {section.groups.map(({ title, pages }) => (
-          <section key={title}>
-            <h2>{title}</h2>
-            <ul>
-              {pages.map(({ slug, label }) => (
-                <li key={slug}>
-                  <DocsLink href={pathOf(slug)} onClick={close}>
-                    {label}
-                  </DocsLink>
-                </li>
-              ))}
-            </ul>
+        {section.groups.map((group) => (
+          <section key={group.title}>
+            <h2>{group.title}</h2>
+            {'lists' in group ? (
+              group.lists.map(({ title, pages }) => (
+                <section key={title}>
+                  <h3>{title}</h3>
+                  <PageLinks pages={pages} onOpen={close} />
+                </section>
+              ))
+            ) : (
+              <PageLinks pages={group.pages} onOpen={close} />
+            )}
           </section>
         ))}
       </div>
     </nav>
+  )
+}
+
+function PageLinks({ pages, onOpen }: { pages: Page[]; onOpen: () => void }) {
+  return (
+    <ul>
+      {pages.map(({ slug, label }) => (
+        <li key={slug}>
+          <DocsLink href={pathOf(slug)} onClick={onOpen}>
+            <Logo slug={slug} />
+            {label}
+          </DocsLink>
+        </li>
+      ))}
+    </ul>
   )
 }

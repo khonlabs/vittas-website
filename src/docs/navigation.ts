@@ -1,6 +1,8 @@
 /** The path of its file in `content`, which is also the end of its address, and its name in the menu. */
-type Page = { slug: string; label: string }
-type Group = { title: string; pages: Page[] }
+export type Page = { slug: string; label: string }
+type List = { title: string; pages: Page[] }
+/** Its pages, or lists of them when it has one for each language. */
+type Group = List | { title: string; lists: List[] }
 type Section = { title: string; groups: Group[] }
 
 /** The menu, in the order that people read it. Every page in `content` has one place here. */
@@ -88,40 +90,45 @@ export const SECTIONS: Section[] = [
         ],
       },
       {
-        title: 'TypeScript',
-        pages: [
-          { slug: 'sdks/elysia', label: 'Elysia' },
-          { slug: 'sdks/nestjs', label: 'NestJS' },
-          { slug: 'sdks/hono', label: 'Hono' },
-          { slug: 'sdks/express', label: 'Express' },
-          { slug: 'sdks/fastify', label: 'Fastify' },
-          { slug: 'sdks/koa', label: 'Koa' },
+        title: 'Backend',
+        lists: [
+          {
+            title: 'TypeScript',
+            pages: [
+              { slug: 'sdks/express', label: 'Express' },
+              { slug: 'sdks/nestjs', label: 'NestJS' },
+              { slug: 'sdks/hono', label: 'Hono' },
+              { slug: 'sdks/elysia', label: 'Elysia' },
+              { slug: 'sdks/fastify', label: 'Fastify' },
+              { slug: 'sdks/koa', label: 'Koa' },
+            ],
+          },
+          {
+            title: 'Python',
+            pages: [
+              { slug: 'sdks/fastapi', label: 'FastAPI' },
+              { slug: 'sdks/django', label: 'Django' },
+            ],
+          },
+          {
+            title: 'Go',
+            pages: [
+              { slug: 'sdks/go', label: 'Go SDK' },
+              { slug: 'sdks/gin', label: 'Gin' },
+              { slug: 'sdks/fiber', label: 'Fiber' },
+              { slug: 'sdks/echo', label: 'Echo' },
+              { slug: 'sdks/chi', label: 'chi' },
+            ],
+          },
+          {
+            title: 'PHP',
+            pages: [{ slug: 'sdks/laravel', label: 'Laravel' }],
+          },
+          {
+            title: 'Java',
+            pages: [{ slug: 'sdks/spring-boot', label: 'Spring Boot' }],
+          },
         ],
-      },
-      {
-        title: 'Python',
-        pages: [
-          { slug: 'sdks/fastapi', label: 'FastAPI' },
-          { slug: 'sdks/django', label: 'Django' },
-        ],
-      },
-      {
-        title: 'Go',
-        pages: [
-          { slug: 'sdks/go', label: 'Go SDK' },
-          { slug: 'sdks/gin', label: 'Gin' },
-          { slug: 'sdks/chi', label: 'chi' },
-          { slug: 'sdks/echo', label: 'Echo' },
-          { slug: 'sdks/fiber', label: 'Fiber' },
-        ],
-      },
-      {
-        title: 'PHP',
-        pages: [{ slug: 'sdks/laravel', label: 'Laravel' }],
-      },
-      {
-        title: 'Java',
-        pages: [{ slug: 'sdks/spring-boot', label: 'Spring Boot' }],
       },
       {
         title: 'Guides',
@@ -165,7 +172,8 @@ export const SECTIONS: Section[] = [
 
 export const HOME = 'index'
 
-const pagesOf = ({ groups }: Section) => groups.flatMap(({ pages }) => pages)
+const pagesOf = ({ groups }: Section) =>
+  groups.flatMap((group) => ('lists' in group ? group.lists.flatMap(({ pages }) => pages) : group.pages))
 export const PAGES = SECTIONS.flatMap(pagesOf)
 
 export const pathOf = (slug: string) => (slug === HOME ? '/docs' : `/docs/${slug}`)

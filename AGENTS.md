@@ -14,7 +14,8 @@ The site is in English. Only the conversation with the project owner is in Thai.
   - `river.ts` is the traffic in the section where people pick a request
 - `src/docs` is the docs
   - `content` has one MDX file per page, and its path is the end of its address. `images` has the pictures of the product
-  - `navigation.ts` is the menu, and the build writes only the pages in it
+  - `navigation.ts` is the menu, and the build writes only the pages in it. Lists of frameworks have the same order everywhere on the site
+  - `logos` has one shape in one color per framework, named after its page. The menu shows it by itself
   - `components/index.ts` lists what a page can use without importing it
   - `markdown.ts` turns the pages into components, and `search-index.ts` reads the index that Pagefind makes from the built pages
 - `scripts/check-links.ts` fails the build when a link leads nowhere
