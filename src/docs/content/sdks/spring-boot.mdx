@@ -232,7 +232,7 @@ POST /orders                           request     29.3 ms   400
 | Redis with Lettuce | A step with the name of the command |
 | `@ExceptionHandler` | A step with the name of the class and the method |
 
-When `@Valid` rejects a request, the step says which fields were wrong and which rules they broke, such as `items[].amount: Min`. What the caller sent never leaves your app.
+When `@Valid` rejects a request, the step says which fields were wrong and which rules they broke, such as `items[].amount: Min`. The value that the caller sent is not in it.
 
 ### More than HTTP
 

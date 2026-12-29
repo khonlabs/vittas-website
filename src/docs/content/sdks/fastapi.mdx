@@ -152,7 +152,7 @@ POST /orders         request  1.7 ms    422
 | Making the answer | `write response`, when it takes 1 ms or longer |
 | Queries and outgoing requests | A step under whatever called them |
 
-When the input is wrong, the step says which fields and which rules they broke, such as `body.items.*.amount: greater_than`. What the caller sent never leaves your app.
+When the input is wrong, the step says which fields and which rules they broke, such as `body.items.*.amount: greater_than`. The value that the caller sent is not in it.
 
 ### More than HTTP
 

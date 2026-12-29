@@ -195,7 +195,7 @@ POST /api/orders    request  10.6 ms   422
 | Emails | A step such as `send OrderShipped`, without who gets it or what it says |
 | `dispatch()->afterResponse()` and `defer()` | Steps in the request that started them, which doesn't get longer |
 
-When a form request or `$request->validate()` rejects a request, the step says which fields were wrong and which rules they broke, such as `items.*.amount: min`. What the caller sent never leaves your app.
+When a form request or `$request->validate()` rejects a request, the step says which fields were wrong and which rules they broke, such as `items.*.amount: min`. The value that the caller sent is not in it.
 
 ### More than HTTP
 

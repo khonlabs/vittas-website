@@ -185,7 +185,7 @@ Providers that end within 1 ms, don't fail and call nothing are left out, so tra
 
 ### Failed validation
 
-When `ValidationPipe` rejects a request, the pipe says which fields were wrong and which rules they broke, such as `body.amount: isInt`. What the caller sent never leaves your app.
+When `ValidationPipe` rejects a request, the pipe says which fields were wrong and which rules they broke, such as `body.amount: isInt`. The value that the caller sent is not in it.
 
 ### Queues
 

@@ -109,7 +109,7 @@ An answer with a 4xx status means that your app works correctly, so its errors d
 
 In Go, an error doesn't know where it was made. The stack trace starts at the function that returned it, unless the error has a stack of its own, as those of `github.com/pkg/errors` do.
 
-When [validator](https://github.com/go-playground/validator) rejects a request, the step says which fields were wrong and which rules they broke, such as `Email: email`. What the caller sent never leaves your app.
+When [validator](https://github.com/go-playground/validator) rejects a request, the step says which fields were wrong and which rules they broke, such as `Email: email`. The value that the caller sent is not in it.
 
 ## Measure your databases
 

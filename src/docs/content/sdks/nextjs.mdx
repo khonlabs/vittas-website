@@ -193,6 +193,23 @@ traceService(OrderService)
 
 A file that the browser gets as well can use it too. There it does nothing.
 
+## Input that was refused
+
+When Zod, Valibot, Joi or Yup throws its error out of a service, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. It also does when your route handler catches the error and answers 400:
+
+```ts app/api/orders/route.ts
+export async function POST(request: Request) {
+  try {
+    return Response.json(await orders.create(await request.json()), { status: 201 })
+  } catch (error) {
+    if (error instanceof ZodError) return Response.json({ error: 'Check the fields' }, { status: 400 })
+    throw error
+  }
+}
+```
+
+The step shows as failed, but the request doesn't count as an error of your app. The value that the caller sent is not in the step. If your code logs the error itself, such as with `console.error(error)`, the [log](/docs/sdks/logs) is sent as you wrote it.
+
 ## Errors that show your own code
 
 A build puts your files together and gives functions new names. The SDK reads the source maps next to the built files, so an error says `app/orders/[id]/page.tsx:23` and stays the same issue after the next deploy. The maps never leave your server.

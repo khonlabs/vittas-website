@@ -225,7 +225,7 @@ It works with every server that is built on `graphql`, such as Apollo Server and
 
 ## See why a request was rejected
 
-When Zod, Valibot, Joi, Yup or `express-openapi-validator` rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. What the caller sent never leaves your app.
+When Zod, Valibot, Joi, Yup or `express-openapi-validator` rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. The value that the caller sent is not in it.
 
 For this, the error of the validator has to reach Express. Pass it to `next(error)` or throw it. A function that catches it and answers by itself shows as the one that rejected the request, without the fields.
 
