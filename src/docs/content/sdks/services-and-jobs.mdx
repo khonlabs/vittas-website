@@ -11,7 +11,7 @@ Where no framework creates your services, the SDK can't find them, so you name t
 
 <Tabs>
   <Tab title="TypeScript">
-    In Elysia, Hono, Express, Fastify and Koa, wrap a service in the file that defines it. Import from the package of your framework.
+    In Express, Hono, Elysia, Fastify and Koa, wrap a service in the file that defines it. Import from the package of your framework.
 
     <Tabs>
 
@@ -105,7 +105,7 @@ A job is work that no caller waits for. It gets a trace of its own, with its own
 | FastAPI | Celery, WebSocket messages |
 | Django | Celery, tasks of Django 6, messages of Channels |
 | Elysia | `@elysiajs/cron`, WebSocket messages |
-| Hono, Express, Fastify, Koa, Go | None |
+| Express, Hono, Fastify, Koa, Go | None |
 
 ### Everything else
 
@@ -190,7 +190,7 @@ A job from a queue can continue the trace of the request that asked for it. You 
 | Queue | What to do |
 | --- | --- |
 | BullMQ in NestJS | Nothing |
-| BullMQ in Elysia, Hono, Express, Fastify and Koa | Wrap the queue with `traceQueue` |
+| BullMQ in Express, Hono, Elysia, Fastify and Koa | Wrap the queue with `traceQueue` |
 | Celery | Nothing |
 | Queues of Laravel, with every driver | Nothing |
 | Kafka and RabbitMQ in Spring Boot | Nothing |
@@ -257,7 +257,7 @@ Every GraphQL request has the same URL, so Vittas names it after its operation, 
 | NestJS, Spring for GraphQL | Nothing |
 | Strawberry and Graphene in FastAPI and Django | Nothing |
 | Lighthouse in Laravel | Nothing. Its resolvers show up with [the PHP extension](/docs/sdks/laravel#show-your-services) |
-| Elysia, Hono, Express, Fastify, Koa | `traceGraphQL(schema)` |
+| Express, Hono, Elysia, Fastify, Koa | `traceGraphQL(schema)` |
 | Go with gqlgen | `server.Use(vittasgqlgen.Tracer{})` |
 
 ```ts

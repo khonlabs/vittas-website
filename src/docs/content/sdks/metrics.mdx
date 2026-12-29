@@ -229,16 +229,16 @@ The `unit` decides how Vittas writes the number.
 
 <Tabs>
 
-```ts Elysia
-new Elysia().use(vittas({ metrics: false }))
+```ts Express, Hono, Fastify, Koa
+vittas(app, { metrics: false })
 ```
 
 ```ts NestJS
 VittasModule.forRoot({ metrics: false })
 ```
 
-```ts Hono, Express, Fastify, Koa
-vittas(app, { metrics: false })
+```ts Elysia
+new Elysia().use(vittas({ metrics: false }))
 ```
 
 ```python FastAPI

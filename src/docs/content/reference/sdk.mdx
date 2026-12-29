@@ -1,18 +1,18 @@
 ---
 title: "TypeScript SDK options, variables and functions"
-description: "Every option, environment variable and function of the Vittas SDKs for Elysia, NestJS, Hono, Express, Fastify and Koa, with defaults and types."
+description: "Every option, environment variable and function of the Vittas SDKs for Express, NestJS, Hono, Elysia, Fastify and Koa, with defaults and types."
 ---
 
-The SDKs for Elysia, NestJS, Hono, Express, Fastify and Koa share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
+The SDKs for Express, NestJS, Hono, Elysia, Fastify and Koa share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
 
 ## Start the SDK
 
 <Tabs>
 
-```ts Elysia
-import { vittas } from '@vittas/elysia'
+```ts Express
+import { vittas } from '@vittas/express'
 
-new Elysia().use(vittas(options))
+const app = vittas(express(), options)
 ```
 
 ```ts NestJS
@@ -28,10 +28,10 @@ import { vittas } from '@vittas/hono'
 const app = vittas(new Hono(), options)
 ```
 
-```ts Express
-import { vittas } from '@vittas/express'
+```ts Elysia
+import { vittas } from '@vittas/elysia'
 
-const app = vittas(express(), options)
+new Elysia().use(vittas(options))
 ```
 
 ```ts Fastify
