@@ -56,11 +56,14 @@ Someone in your organization may have [shared a page in public](/docs/observe/sh
 
 ## Rename a project
 
-**Settings > General** of the project has its name and its slug. The slug is the name of the project in links, such as `my-shop`, with lowercase letters, numbers and single dashes.
+Open **Settings > General** of the project. It has two names that you can change on their own.
 
-- **Links with an old slug still lead to the project**, unless you give that slug to another project.
-- **Your apps keep sending without a change**, because API keys don't know the slug.
-- **[Webhooks](/docs/reference/webhooks) send the new name and slug** from then on.
+| Field | What it is |
+| --- | --- |
+| **Name** | The name on the screen and in alerts |
+| **Slug** | The name in links, such as `my-shop` in `?project=my-shop`. It has lowercase letters, numbers and single dashes, and no other project can have the same one |
+
+After you change the slug, links with the old one still lead to the project. That ends when you give the old slug to another project, because the links then lead there. Your apps keep sending without a change, and [webhooks](/docs/alerts/webhooks) send the new slug from then on.
 
 ## Move a project
 
