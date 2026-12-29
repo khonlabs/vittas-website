@@ -14,11 +14,12 @@ The Vittas SDK sends the logs of your app without any setup. A line that was wri
 | Go | `log`, `log/slog`, and the loggers of Echo and Fiber |
 | PHP | `Log`, `logger()` and every channel of Laravel |
 | Java | SLF4J, Logback, Log4j and `java.util.logging` |
+| .NET | `ILogger`, and [Serilog](https://serilog.net) when you add Vittas after it |
 
 - Lines from pino arrive after its own `redact` was applied.
 - The access logs of Python servers, such as uvicorn and gunicorn, aren't sent, because every request is in Vittas already.
 - A line that goes through several loggers, such as NestJS on top of `console`, counts once.
-- `print` in Python, `echo` and `error_log()` in PHP and `System.out` in Java are not logs, so they aren't sent.
+- `print` in Python, `echo` and `error_log()` in PHP, `System.out` in Java and `Console.WriteLine` in .NET are not logs, so they aren't sent.
 - When you log an error, its stack trace is kept next to the message.
 - What you add to a line becomes its attributes, so these have a `userId` you can read in Vittas:
 
@@ -42,6 +43,10 @@ Log::info('Order created', ['userId' => $user->id]);
 
 ```java SLF4J
 log.atInfo().addKeyValue("userId", user.id()).log("Order created");
+```
+
+```csharp ILogger
+logger.LogInformation("Order created for {UserId}", user.Id);
 ```
 
 </Tabs>
@@ -100,6 +105,11 @@ log.atInfo().addKeyValue("userId", user.id()).log("Order created");
   </Tab>
   <Tab title="Java">
     A logger that writes through SLF4J, Logback or Log4j needs nothing. Lines that your settings leave out are not sent either.
+  </Tab>
+  <Tab title=".NET">
+    A library that writes through `ILogger` needs nothing. The levels in `Logging:LogLevel` hold for Vittas too, and `Logging:Vittas:LogLevel` sets them for Vittas alone.
+
+    With Serilog, its own `MinimumLevel` decides. Lines that you write with the static `Log.Information` only arrive with `AddSerilog(..., writeToProviders: true)`.
   </Tab>
 </Tabs>
 
@@ -173,6 +183,10 @@ vittas.Options{WithoutLogs: true}
 
 ```properties Spring Boot
 vittas.logs=false
+```
+
+```csharp ASP.NET Core
+builder.Services.AddVittas(options => options.Logs = false);
 ```
 
 ```sh Variable

@@ -141,6 +141,10 @@ export const SECTIONS: Section[] = [
         pages: [{ slug: 'sdks/spring-boot', label: 'Spring Boot' }],
       },
       {
+        title: '.NET',
+        pages: [{ slug: 'sdks/aspnet-core', label: 'ASP.NET Core' }],
+      },
+      {
         title: 'Guides',
         pages: [
           { slug: 'sdks/services-and-jobs', label: 'Services and jobs' },
@@ -164,6 +168,7 @@ export const SECTIONS: Section[] = [
           { slug: 'reference/sdk-go', label: 'Go SDK' },
           { slug: 'reference/sdk-php', label: 'PHP SDK' },
           { slug: 'reference/sdk-java', label: 'Java SDK' },
+          { slug: 'reference/sdk-dotnet', label: '.NET SDK' },
           { slug: 'reference/http-api', label: 'HTTP API' },
           { slug: 'reference/webhooks', label: 'Webhook payloads' },
           { slug: 'reference/mcp-tools', label: 'MCP tools' },

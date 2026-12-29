@@ -9,7 +9,7 @@ When something your app does is missing in Vittas, the log of your app is the fi
 
 | Message | What to do |
 | --- | --- |
-| `No API key is set, so nothing is sent` | Copy the `.env` from **Settings > Connect**. On Node.js, start your app with `node --env-file=.env`. In Python, Go and Java, the file has to be in the folder where your app runs. In Laravel, run `php artisan config:cache` when you cache your settings |
+| `No API key is set, so nothing is sent` | Copy the `.env` from **Settings > Connect**. On Node.js, start your app with `node --env-file=.env`. In Python, Go and Java, the file has to be in the folder where your app runs, and in .NET in the folder of your project. In Laravel, run `php artisan config:cache` when you cache your settings |
 | `The API key is wrong or has been revoked` | Create a new key on **Settings > API keys** and replace the old one |
 | `Cannot send data to ...` | Vittas isn't running, or the address is wrong for the place your app runs in. Your app keeps working |
 | `... answered HTTP 503` | The receiver has too much waiting. The data is sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
@@ -70,6 +70,10 @@ Check that the variables reach the container too. An `.env` file next to a Compo
   Maven refuses an address without HTTPS, except `localhost`. Use HTTPS, or [allow the address in your settings](/docs/sdks/spring-boot#maven-and-an-address-without-https).
 </Accordion>
 
+<Accordion title="dotnet can't find the package">
+  NuGet asked nuget.org, which doesn't know the SDK. Put the [`nuget.config`](/docs/sdks/aspnet-core#install) next to your project, and copy it into your image before `dotnet restore`.
+</Accordion>
+
 <Accordion title="The download works on your machine, but not while an image is built">
   During a build, `localhost` is the build container. Use an address that it can reach, such as `host.docker.internal` or the domain of your receiver.
 </Accordion>
@@ -116,6 +120,10 @@ Check that the variables reach the container too. An `.env` file next to a Compo
   Laravel keeps your settings and your code in memory. Run `php artisan config:cache` when you cache your settings, `php artisan queue:restart` for queue workers, and `php artisan octane:reload` with Octane.
 </Accordion>
 
+<Accordion title="The logs of an app with Serilog are missing">
+  Call `AddVittas` after Serilog was added. The SDK says so in your terminal when the order is wrong.
+</Accordion>
+
 <Accordion title="A Python app shows nothing behind uWSGI">
   Start uWSGI with `--enable-threads --lazy-apps`. Without them, nothing in your app can run in the background.
 </Accordion>
@@ -129,7 +137,7 @@ Check that the variables reach the container too. An `.env` file next to a Compo
 </Accordion>
 
 <Accordion title="A step has the wrong layer">
-  The SDK goes by the name of a function when the framework doesn't say what it is for. Correct it with the `layers` option in [TypeScript](/docs/reference/sdk#layers), [Python](/docs/reference/sdk-python#layers), [Go](/docs/reference/sdk-go#layers), [PHP](/docs/reference/sdk-php#layers) or [Java](/docs/reference/sdk-java#layers).
+  The SDK goes by the name of a function when the framework doesn't say what it is for. Correct it with the `layers` option in [TypeScript](/docs/reference/sdk#layers), [Python](/docs/reference/sdk-python#layers), [Go](/docs/reference/sdk-go#layers), [PHP](/docs/reference/sdk-php#layers), [Java](/docs/reference/sdk-java#layers) or [.NET](/docs/reference/sdk-dotnet#layers).
 </Accordion>
 
 <Accordion title="A new version doesn't show up as a deploy">

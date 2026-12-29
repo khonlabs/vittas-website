@@ -1,6 +1,6 @@
 ---
 title: "Databases and ORMs the SDK can see"
-description: "See which PostgreSQL, MySQL and Redis libraries show their queries in Vittas for TypeScript, Python, Go, PHP and Java, and what to do for others."
+description: "See which PostgreSQL, MySQL and Redis libraries show their queries in Vittas for TypeScript, Python, Go, PHP, Java and .NET, and what to do for others."
 ---
 
 Queries show up in a trace under the step that ran them. You add nothing to your code, except in Go, where you change the line where you connect.
@@ -56,6 +56,16 @@ Queries show up in a trace under the step that ran them. You add nothing to your
     | Lettuce, the client that Spring Boot uses | Redis |
     | Repositories of Spring Data | Any. The method of the repository is a step |
   </Tab>
+  <Tab title=".NET">
+    | Library | Database |
+    | --- | --- |
+    | Entity Framework Core | Any, also SQLite |
+    | Npgsql, also with Dapper | PostgreSQL |
+    | MySqlConnector, also with Dapper | MySQL and MariaDB |
+    | Microsoft.Data.SqlClient, also with Dapper | SQL Server |
+    | The driver of MongoDB | MongoDB |
+    | StackExchange.Redis, with [`Vittas.TraceRedis`](/docs/reference/sdk-dotnet#traceredis) | Redis |
+  </Tab>
 </Tabs>
 
 ## What you see
@@ -69,11 +79,11 @@ Values in SQL and Redis keys never leave your app. A database often repeats a va
 
 ## Connection pools
 
-The SDK also measures how many connections are busy and how many queries wait for one. This works with `pg`, `mysql2`, `postgres` and `Bun.sql`, with SQLAlchemy, asyncpg and the pool of psycopg, with pgx, `database/sql` and go-redis, and with HikariCP. PHP has no pools. See [metrics](/docs/sdks/metrics).
+The SDK also measures how many connections are busy and how many queries wait for one. This works with `pg`, `mysql2`, `postgres` and `Bun.sql`, with SQLAlchemy, asyncpg and the pool of psycopg, with pgx, `database/sql` and go-redis, with HikariCP, and with Npgsql and MySqlConnector. PHP has no pools. See [metrics](/docs/sdks/metrics).
 
 ## Other databases
 
-Others, such as `bun:sqlite` and MongoDB, don't show up yet. Their time counts for the step that calls them. To see it apart from the rest, name the service that talks to the database:
+Others, such as `bun:sqlite`, and MongoDB outside of .NET, don't show up yet. Their time counts for the step that calls them. To see it apart from the rest, name the service that talks to the database:
 
 <Tabs>
 
@@ -100,6 +110,10 @@ func (c *Catalog) FindProduct(ctx context.Context, id string) (product *Product,
 
 ```php PHP
 $product = Vittas::trace('find the product', fn () => $this->products->findOne(['_id' => $id]));
+```
+
+```csharp .NET
+var product = await Vittas.Trace("find the product", () => products.FindAsync(id));
 ```
 
 </Tabs>

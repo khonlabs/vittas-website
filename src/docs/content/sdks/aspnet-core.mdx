@@ -1,0 +1,307 @@
+---
+title: "Trace an ASP.NET Core app with Vittas"
+description: "Add one line to an ASP.NET Core app on .NET 10 or later, and see middleware, filters, controllers, services and queries of each request by name."
+---
+
+The SDK for [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) sends every step of your app to Vittas: middleware, filters, model binding, controllers, minimal APIs, Razor Pages, SignalR, gRPC, database queries and outgoing requests. It also sends logs and metrics. You add one line, and the rest of your code stays as it is.
+
+It needs .NET 10 or later, and the package has no dependencies.
+
+## Install
+
+<Steps>
+  <Step title="Copy the variables">
+    Open **Settings > Connect**, pick **ASP.NET Core**, and copy the `.env` it shows into the folder of your project.
+
+    ```sh .env
+    OTEL_SERVICE_NAME=my-api
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+    OTEL_EXPORTER_OTLP_HEADERS=x-vittas-key=vt_YOUR_API_KEY
+    ```
+
+    The SDK reads that file by itself. It only takes variables of OpenTelemetry from it.
+  </Step>
+  <Step title="Install the package">
+    Your own Vittas is the source of the package. Put this file next to your project, with the address of your receiver. If you already have one, add the source and its package to it.
+
+    ```xml nuget.config
+    <configuration>
+      <packageSources>
+        <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+        <add key="vittas" value="http://localhost:4318/sdk/nuget/index.json" allowInsecureConnections="true" />
+      </packageSources>
+      <packageSourceMapping>
+        <packageSource key="nuget.org">
+          <package pattern="*" />
+        </packageSource>
+        <packageSource key="vittas">
+          <package pattern="KhonLabs.Vittas.AspNetCore" />
+        </packageSource>
+      </packageSourceMapping>
+    </configuration>
+    ```
+
+    With HTTPS, leave out `allowInsecureConnections`. Then add the package:
+
+    ```sh
+    dotnet add package KhonLabs.Vittas.AspNetCore --version SDK_VERSION
+    ```
+  </Step>
+  <Step title="Add Vittas to your services">
+    ```csharp Program.cs
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Services.AddVittas(); // [!code highlight]
+    ```
+
+    If you use Serilog, or another library that writes the log in place of ASP.NET Core, add Vittas after it.
+  </Step>
+  <Step title="Start your app">
+    ```sh
+    dotnet run --urls http://localhost:5000
+    ```
+  </Step>
+  <Step title="Call it, and look for the request">
+    Call any address of your app, such as:
+
+    ```sh
+    curl http://localhost:5000/orders
+    ```
+
+    Open **Requests** in Vittas. The request is there a few seconds later, and a click opens its trace. If it isn't, your app says why in its terminal, in a line that starts with `[vittas]`. [Fix an app that sends nothing](/docs/sdks/troubleshooting) explains each message.
+  </Step>
+</Steps>
+
+### In a Dockerfile
+
+Copy `nuget.config` into the image before `dotnet restore`. During a build, `localhost` is the build container, so use an address that it can reach, such as `host.docker.internal`.
+
+## A full example
+
+An endpoint with a guard, a checked body and a service. The delay stands for your database.
+
+<Tabs>
+
+```csharp Program.cs
+using Shop;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddVittas(); // [!code highlight]
+
+builder.Services.AddControllers();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.TraceWithVittas<IOrderService>(); // [!code highlight]
+
+var app = builder.Build();
+app.UseMiddleware<RequireUserMiddleware>();
+app.MapControllers();
+app.Run();
+```
+
+```csharp OrdersController.cs
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Shop;
+
+public record NewOrder([Required] string Item, [Range(0.01, 10_000)] double Amount);
+
+[ApiController]
+[Route("orders")]
+public class OrdersController(IOrderService orders) : ControllerBase
+{
+    [HttpPost]
+    public async Task<IActionResult> Create(NewOrder order)
+    {
+        var id = await orders.CreateAsync(order);
+        return StatusCode(StatusCodes.Status201Created, new { id, order.Item });
+    }
+}
+```
+
+```csharp OrderService.cs
+namespace Shop;
+
+public interface IOrderService
+{
+    Task<string> CreateAsync(NewOrder order);
+}
+
+public class OrderService : IOrderService
+{
+    public async Task<string> CreateAsync(NewOrder order)
+    {
+        await Task.Delay(20); // Your database
+        return "ord_1";
+    }
+}
+```
+
+```csharp RequireUserMiddleware.cs
+namespace Shop;
+
+public class RequireUserMiddleware(RequestDelegate next)
+{
+    public Task InvokeAsync(HttpContext context)
+    {
+        if (!context.Request.Headers.ContainsKey("Authorization"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        return next(context);
+    }
+}
+```
+
+</Tabs>
+
+Send it an order:
+
+```sh
+curl http://localhost:5000/orders \
+  -H "authorization: Bearer me" \
+  -H "content-type: application/json" \
+  -d '{"item":"lamp","amount":2}'
+```
+
+This is its trace, with the layer and the time of each step. The numbers are from one run, so yours will differ.
+
+```text POST /orders
+POST /orders                  request   23.3 ms   201
+  RequireUserMiddleware       guard     0.005 ms
+  bind arguments              pipe      1.4 ms
+  OrdersController.Create     handler   20.7 ms
+    OrderService.CreateAsync  provider  20.6 ms
+```
+
+Now send `"amount":-2`. The answer is 400, and the trace says why:
+
+```text POST /orders
+POST /orders                 request  2.1 ms   400
+  RequireUserMiddleware      guard    0.005 ms
+  bind arguments             pipe     0.9 ms   Amount: Range
+  ModelStateInvalidFilter    pipe     0.1 ms
+```
+
+## What you see
+
+| In your app | In the trace |
+| --- | --- |
+| Middleware | A step before the rest, and one after it when that part did something |
+| A middleware or filter that checks access | A guard, by its name |
+| Model binding and validation | `bind arguments` |
+| Controllers | A step with the name of the class and the method |
+| Minimal APIs and Razor Pages | A step for the handler |
+| Services with `TraceWithVittas` | A step with the class and the method |
+| Queries of [Entity Framework Core and other libraries](/docs/sdks/databases) | A step with the SQL, without its values |
+| `HttpClient`, also from `IHttpClientFactory` | A step for every request and every retry. The other service continues the trace |
+
+When model binding, data annotations or FluentValidation reject a request, the step says which fields were wrong and which rules they broke, such as `Lines.*.Quantity: Range`. The value that the caller sent is not in it.
+
+### More than HTTP
+
+| What | What you see |
+| --- | --- |
+| SignalR | A trace for every message to a hub |
+| gRPC | The status of the call decides whether it failed |
+| RabbitMQ, MassTransit and Quartz | A trace for every message or run. A message continues the trace of the request that sent it |
+
+## Show your services
+
+With an interface, one line makes a step of every method. Write it after the service was added:
+
+```csharp Program.cs
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.TraceWithVittas<IOrderService>(); // [!code highlight]
+```
+
+Whoever asks for `IOrderService` then gets an object that has this interface and calls your service. Code that casts it to `OrderService` fails, so leave out the line for such a service.
+
+Anywhere else, name the work where it matters:
+
+```csharp
+using KhonLabs;
+
+var total = await Vittas.Trace("add up the order", () => AddUpAsync(order));
+```
+
+A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+
+## What the SDK can't find by itself
+
+Commands of StackExchange.Redis need one line, where the app connects:
+
+```csharp
+var redis = Vittas.TraceRedis(await ConnectionMultiplexer.ConnectAsync("localhost"));
+```
+
+So do messages of other queues, and a `BackgroundService` that wakes up from time to time. Make their work a [job](/docs/sdks/services-and-jobs#background-jobs):
+
+```csharp
+await Vittas.Job("nightly report", () => SendReportAsync());
+```
+
+When your code catches an exception and answers by itself, say what went wrong:
+
+```csharp
+catch (PaymentFailedException error)
+{
+    Vittas.RecordError(error);
+    return Results.StatusCode(502);
+}
+```
+
+The [reference](/docs/reference/sdk-dotnet) has every method.
+
+## Settings
+
+The variables are enough. The same can be in `appsettings.json` under `Vittas`, or in code, which wins over both:
+
+```csharp Program.cs
+builder.Services.AddVittas(options =>
+{
+    options.Service = "shop";
+    options.Layers["TenantFilter"] = "guard";
+});
+```
+
+A name such as `RequireUser` or `ApiKeyAuthFilter` says that a middleware or filter is a guard. When the guess is wrong, say it with `Layers`, as above. The [reference](/docs/reference/sdk-dotnet#options) lists every option.
+
+## With your own OpenTelemetry
+
+The SDK works next to it. Yours gets the same data as before, and `Activity.Current` is what it would be without the SDK.
+
+## What it doesn't measure
+
+- **Services without an interface**, unless you name their work with `Vittas.Trace`.
+- **What runs inside of `app.Map("/path", branch => ...)` and `app.UseWhen(...)`.** The branch is one step.
+- **Filters of minimal APIs**, made with `AddEndpointFilter`, apart from the handler. Their time is in it.
+- **The names of fields that `AddValidation()` rejects** in a minimal API. The 400 is there.
+- **SQLite and other databases without Entity Framework Core.** Their time counts for the step that calls them.
+- **The connection pool of SqlClient.**
+- **Consumers of MassTransit in an app with its own OpenTelemetry**, unless that has `AddSource("MassTransit")`. The message is there, and the step around the consumer isn't.
+- **An app that is compiled with Native AOT.** Nobody has tried it.
+
+## Next steps
+
+<Cards>
+  <Card title="Logs" href="/docs/sdks/logs">
+    `ILogger` and Serilog work without setup.
+  </Card>
+
+  <Card title="Metrics" href="/docs/sdks/metrics">
+    Heap, threads, connection pools and your own numbers.
+  </Card>
+
+  <Card title="Versions" href="/docs/sdks/versions">
+    How a deploy shows up by itself.
+  </Card>
+
+  <Card title="Every option and method" href="/docs/reference/sdk-dotnet">
+    The class `Vittas` with its counters, jobs and traces.
+  </Card>
+
+  <Card title="Troubleshooting" href="/docs/sdks/troubleshooting">
+    When a trace or a step is missing.
+  </Card>
+</Cards>

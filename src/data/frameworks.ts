@@ -194,6 +194,19 @@ composer require vittas/laravel
       },
     ],
   },
+  {
+    language: '.NET',
+    frameworks: [
+      {
+        id: 'aspnet-core',
+        name: 'ASP.NET Core',
+        file: 'Program.cs',
+        code: `var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddVittas();`,
+        added: [2],
+      },
+    ],
+  },
 ]
 
 export const FRAMEWORKS = LANGUAGES.flatMap(({ frameworks }) => frameworks)

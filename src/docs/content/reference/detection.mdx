@@ -89,6 +89,6 @@ Tested on real errors from two apps that were not used to tune the rules, with 2
 ### Errors that are grouped wrong
 
 - Moving or renaming a function starts a new group.
-- The numbers above are for JavaScript. Tests prove that the right place is found in stack traces of Python, Go, PHP and Java, but nobody has measured how accurate their groups are.
+- The numbers above are for JavaScript. Tests prove that the right place is found in stack traces of Python, Go, PHP, Java and .NET, but nobody has measured how accurate their groups are.
 - Words that change but look ordinary, such as product names without quotes, can split one error into several.
 - Minified code has lost its function names. Run it with `node --enable-source-maps`.

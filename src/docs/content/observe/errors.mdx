@@ -82,10 +82,10 @@ Minified or bundled code has lost its function names, so errors can't be told ap
 node --enable-source-maps dist/main.js
 ```
 
-Bun does this by itself for TypeScript. Go, Python, Java and PHP need nothing.
+Bun does this by itself for TypeScript. Go, Python, Java, PHP and .NET need nothing.
 
 <Note>
-  Vittas reads the stack traces of JavaScript, TypeScript, Go, Python, Java and PHP. For other languages it groups by type, message and route.
+  Vittas reads the stack traces of JavaScript, TypeScript, Go, Python, Java, PHP and .NET. For other languages it groups by type, message and route.
 </Note>
 
 In Go, an error doesn't know where it was made. Its stack trace starts at [the function that returned it](/docs/sdks/go#say-why-something-failed).

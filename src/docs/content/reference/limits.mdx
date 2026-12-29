@@ -72,11 +72,11 @@ The person who installed Vittas changes the first three on [**Server settings > 
 - **Frontend and mobile apps.** Vittas is for backends.
 - **Alert rules on logs and metrics.** Rules watch requests and errors.
 - **Uptime checks from several places, of the content of a page, or a public status page.** Vittas [calls your addresses](/docs/observe/uptime) from its own server and looks at the status.
-- **`bun:sqlite` and MongoDB in the SDKs.** Their time counts for the step that calls them.
+- **`bun:sqlite`, and MongoDB outside of .NET.** Their time counts for the step that calls them.
 - **Requests to Spring WebFlux, native images of Java, and messages of Laravel Reverb.** See what the SDKs for [Spring Boot](/docs/sdks/spring-boot#what-it-doesnt-measure) and [Laravel](/docs/sdks/laravel#what-it-doesnt-measure) don't measure.
 - **Echo 4 and Fiber 2.** The SDK for Go works with Echo 5.2 and Fiber 3.6, and later versions of the same major version.
-- **Servers of gRPC**, except in NestJS.
-- **Stack traces of languages other than JavaScript, TypeScript, Python, Go, PHP and Java.** Errors are grouped by type, message and route instead.
+- **Servers of gRPC**, except in NestJS and ASP.NET Core.
+- **Stack traces of languages other than JavaScript, TypeScript, Python, Go, PHP, Java and .NET.** Errors are grouped by type, message and route instead.
 - **Single sign-on.** People sign in with an email and a password.
 - **A public API for reading data.** AI assistants can read over [MCP](/docs/reference/mcp-tools).
 - **More than one copy of the receiver.** An installation runs one of each service.

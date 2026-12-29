@@ -25,7 +25,7 @@ The SDK runs inside your app, so you should know what it does there. It works fr
 | Which fields failed validation, and which rule, but not the value | `body.amount: isInt` |
 | Your logs, without [secrets](/docs/sdks/logs#secrets) | `Order created` |
 | Memory, processor use and your own metrics | 182 MB |
-| Name of the machine, version of Bun, Node.js, Python, Go, PHP or Java, when the process started | `api-1`, Bun 1.5 |
+| Name of the machine, version of Bun, Node.js, Python, Go, PHP, Java or .NET, when the process started | `api-1`, Bun 1.5 |
 
 The message of an error holds what your app wrote into it, such as an ID or an email, so leave out what must not leave your app. Messages longer than 8,192 characters and stack traces longer than 16,384 are cut.
 
@@ -38,7 +38,7 @@ The message of an error holds what your app wrote into it, such as an ID or an e
 - **Answers stay the same**, with and without the SDK. Errors reach your code the way they were thrown.
 - **A mistake in the SDK costs one measurement.** It never throws into your app or replaces an error of yours.
 - **Your app never waits for Vittas.** Only when it ends, the last data is sent first, within 2 seconds at most.
-- **Its only dependencies** are the packages of OpenTelemetry, next to the framework that your app already has.
+- **Its only dependencies** are the packages of OpenTelemetry, next to the framework that your app already has. The one for .NET has none.
 
 ## When Vittas is down
 
@@ -47,15 +47,14 @@ Your app goes on either way. How much of the data survives, such as while you up
 | SDK | What happens to the data |
 | --- | --- |
 | TypeScript | It waits in memory, up to 16 MB of it. That is enough for about 200,000 steps, because they are compressed. The SDK tries again every 5 seconds, and everything arrives when Vittas is back |
-| Java | It waits in memory, up to 16 MB each of traces, logs and metrics. Everything arrives when Vittas is back |
-| Python, Go | Each batch is tried for about 5 seconds, then dropped |
+| Python, Go, Java, .NET | It waits in memory, up to 16 MB each of traces, logs and metrics. Everything arrives when Vittas is back |
 | PHP | A request is tried once, after its answer. After a failure, only one process in a while tries again, so the others stay free for your app. Queue workers and long commands keep up to 8 MB |
 
 The log of your app says once that data can't be sent, and once that it works again.
 
 ## When your app crashes
 
-An error that nothing catches ends the process, and what was waiting would go with it. In TypeScript, Python, PHP and Java, the SDK sends it first, with the last steps and logs. In PHP this includes a request that needs more memory than it may have, and a job that takes longer than its `timeout`. Your app still prints the error and ends the way it does without the SDK.
+An error that nothing catches ends the process, and what was waiting would go with it. In TypeScript, Python, PHP, Java and .NET, the SDK sends it first, with the last steps and logs. In PHP this includes a request that needs more memory than it may have, and a job that takes longer than its `timeout`. Your app still prints the error and ends the way it does without the SDK.
 
 Go runs nothing after a panic that no code catches. The SDK for Go keeps what Go prints in a file, and sends it when your app starts again.
 

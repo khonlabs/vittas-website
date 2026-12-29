@@ -87,6 +87,16 @@ Where no framework creates your services, the SDK can't find them, so you name t
     Invoice invoice = Vittas.trace("render the invoice", () -> renderer.render(order));
     ```
   </Tab>
+  <Tab title=".NET">
+    With an interface, add one line after the service was added. Anywhere else, name the work where it matters:
+
+    ```csharp
+    builder.Services.AddScoped<IOrderService, OrderService>();
+    builder.Services.TraceWithVittas<IOrderService>();
+
+    var total = await Vittas.Trace("add up the order", () => AddUpAsync(order));
+    ```
+  </Tab>
 </Tabs>
 
 Methods show up under the handler that called them, such as `orders.create`. The Normal view counts them as **Your code**. A step that ends within 1 ms, doesn't fail and calls nothing else is left out, so traces stay readable. If one that you added is missing, it was most likely that short.
@@ -102,6 +112,7 @@ A job is work that no caller waits for. It gets a trace of its own, with its own
 | NestJS | BullMQ, `@Cron`, `@Interval`, `@Timeout`, `@OnEvent`, CQRS, microservice messages, WebSocket messages |
 | Laravel | Jobs, queued listeners, mails and notifications with every driver, the schedule, your own Artisan commands |
 | Spring Boot | `@KafkaListener`, `@RabbitListener`, `@Scheduled`, WebSocket and STOMP messages |
+| ASP.NET Core | RabbitMQ, MassTransit, Quartz, messages of SignalR |
 | FastAPI | Celery, WebSocket messages |
 | Django | Celery, tasks of Django 6, messages of Channels |
 | Flask | Celery |
@@ -146,6 +157,10 @@ Vittas::job('nightly report', fn () => $this->sendReport());
 Vittas.job("nightly report", this::sendReport);
 ```
 
+```csharp .NET
+await Vittas.Job("nightly report", () => SendReportAsync());
+```
+
 </Tabs>
 
 An error inside it is recorded and then goes on as before.
@@ -156,7 +171,7 @@ An error inside it is recorded and then goes on as before.
 
 ### WebSocket messages
 
-A WebSocket stays open long after its request, so each message is a job. Elysia, NestJS, FastAPI, Channels and Spring Boot do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
+A WebSocket stays open long after its request, so each message is a job. Elysia, NestJS, FastAPI, Channels, Spring Boot and SignalR do this by themselves. Laravel sends them through Reverb, a server of its own, so they don't show up. In the others, wrap the function that handles a message:
 
 <Tabs>
 
@@ -195,7 +210,8 @@ A job from a queue can continue the trace of the request that asked for it. You 
 | Celery | Nothing |
 | Queues of Laravel, with every driver | Nothing |
 | Kafka and RabbitMQ in Spring Boot | Nothing |
-| Any other queue with headers in Python, Go, PHP and Java | Send the headers of the trace with the message |
+| RabbitMQ and MassTransit in ASP.NET Core | Nothing |
+| Any other queue with headers in Python, Go, PHP, Java and .NET | Send the headers of the trace with the message |
 
 <Tabs>
 
@@ -243,6 +259,14 @@ message.setHeaders(Vittas.headers());
 
 // Where it arrives
 Vittas.job("receipts", message.getHeaders(), () -> sendReceipt(message));
+```
+
+```csharp .NET
+// Where the message is sent
+message.Headers = Vittas.Headers();
+
+// Where it arrives
+await Vittas.Job("receipts", () => SendReceiptAsync(message), message.Headers);
 ```
 
 </Tabs>
@@ -299,17 +323,22 @@ func main() {
 }
 ```
 
+```csharp .NET
+var builder = Host.CreateApplicationBuilder(args);
+builder.Services.AddVittas();
+```
+
 </Tabs>
 
 - In NestJS, add `VittasModule.forRoot()` to the module that the worker starts with.
 - A Celery worker of a Django project, the queue workers of Laravel, and Spring Boot without a web server need nothing.
-- `startVittas`, `start` and `Start` take the same options as your web app.
+- `startVittas`, `start`, `Start` and `AddVittas` take the same options as your web app.
 
 Give the worker its own `OTEL_SERVICE_NAME`, such as `receipts-worker`, so you can tell it apart from the API.
 
 ## A script that ends
 
-The SDK sends once a second. In TypeScript, Python, PHP and Java it also sends when the process ends by itself. If your script ends the process, send first:
+The SDK sends once a second. In TypeScript, Python, PHP, Java and .NET it also sends when the process ends by itself. If your script ends the process, send first:
 
 <Tabs>
 

@@ -1,0 +1,255 @@
+---
+title: ".NET SDK options and methods"
+description: "Every option of the Vittas SDK for ASP.NET Core and every method of the class Vittas: Trace, Job, Headers, RecordError, TraceRedis, Counter and more."
+---
+
+Most apps only need `AddVittas`. The static class `KhonLabs.Vittas` is for what ASP.NET Core doesn't tell the SDK. See [ASP.NET Core](/docs/sdks/aspnet-core) for how to install it.
+
+## Start the SDK
+
+```csharp Program.cs
+builder.Services.AddVittas();
+```
+
+It works on `WebApplication.CreateBuilder(args)`, and for an app without a web server on `Host.CreateApplicationBuilder(args)`.
+
+## Options
+
+What you set in code wins over `appsettings.json`, and that wins over the variables.
+
+<Tabs>
+
+```csharp Program.cs
+builder.Services.AddVittas(options =>
+{
+    options.Service = "shop";
+    options.Layers["TenantFilter"] = "guard";
+});
+```
+
+```json appsettings.json
+{
+  "Vittas": {
+    "Service": "shop",
+    "Layers": { "TenantFilter": "guard" }
+  }
+}
+```
+
+</Tabs>
+
+<Field name="Service" type="string">
+  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then the name of the project.
+</Field>
+
+<Field name="Endpoint" default="http://localhost:4318" type="string">
+  The address of the receiver. Without it, `OTEL_EXPORTER_OTLP_ENDPOINT`.
+</Field>
+
+<Field name="ApiKey" type="string">
+  The API key of the project. Without it, `x-vittas-key` in `OTEL_EXPORTER_OTLP_HEADERS`. Without either, the SDK writes one warning and sends nothing.
+</Field>
+
+<Field name="Version" type="string">
+  The version that runs. Without it, `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, and then what the SDK [finds by itself](/docs/sdks/versions).
+</Field>
+
+<Field name="Environment" type="string">
+  Such as `production`. Without it, `deployment.environment.name` in `OTEL_RESOURCE_ATTRIBUTES`, then `ASPNETCORE_ENVIRONMENT`.
+</Field>
+
+<Field name="Layers" type="IDictionary<string, string>">
+  Sets the layer of a middleware or a filter by its name, when the SDK guesses wrong. The layers are `middleware`, `guard`, `pipe`, `handler` and `provider`.
+</Field>
+
+<Field name="Sources" type="IList<string>">
+  Names of an `ActivitySource` of your app or a library. Its activities become steps.
+</Field>
+
+<Field name="Meters" type="IList<string>">
+  Names of a `Meter` of your app or a library. Its metrics are sent.
+</Field>
+
+<Field name="Logs" default="true" type="bool">
+  `false` sends no logs. The same as `OTEL_LOGS_EXPORTER=none`.
+</Field>
+
+<Field name="Metrics" default="true" type="bool">
+  `false` sends no metrics. The same as `OTEL_METRICS_EXPORTER=none`.
+</Field>
+
+The SDK reads the [same variables](/docs/reference/sdk#environment-variables) as the one for TypeScript, from the environment or from `.env` in the folder of your project. `OTEL_SDK_DISABLED=true` turns it off.
+
+## Layers
+
+| Layer | Names of middleware and filters |
+| --- | --- |
+| Guard | Contain `auth`, `guard`, `permission`, `jwt`, `csrf`, `forgery`, `acl` or `rbac`, or start with `Require`, `Ensure`, `Verify`, `Check`, `Only`, `Protect` or `Restrict`, such as `RequireUserMiddleware` |
+| Pipe | Contain `valid`, `schema`, `parse`, `multipart` or `sanitiz` |
+| Middleware | All others |
+
+## Methods
+
+`TraceWithVittas` belongs to your services. The others are static methods of `KhonLabs.Vittas`. In an app without an API key, such as in its tests, they only run your code.
+
+| Method | Use it to |
+| --- | --- |
+| [`TraceWithVittas`](#tracewithvittas) | Show every method of a service as a step |
+| [`Trace`](#trace) | Show a piece of code as a step |
+| [`RecordError`](#recorderror) | Say what went wrong when you catch an exception |
+| [`Job`](#job) | Give work outside of a request its own trace |
+| [`Headers`](#headers) | Let a job continue the trace of its request |
+| [`TraceRedis`](#traceredis) | Show the commands of StackExchange.Redis |
+| [`Counter`](#counter), [`Histogram`](#histogram), [`Gauge`](#gauge) | Send your own metrics |
+| [`Flush`](#flush) | Send what is waiting now |
+
+### TraceWithVittas
+
+```csharp
+IServiceCollection TraceWithVittas<TService>(this IServiceCollection services)
+```
+
+Makes a step of every method of a service. `TService` has to be an interface that was added before, and one without `IDisposable`. When it can't be measured, the SDK says why in your terminal, and the service works as always.
+
+```csharp
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.TraceWithVittas<IOrderService>();
+```
+
+[More about services](/docs/sdks/services-and-jobs#services)
+
+### Trace
+
+```csharp
+T Trace<T>(string name, Func<T> work)
+void Trace(string name, Action work)
+```
+
+Shows a piece of code as a step, and returns what it returns. If that is a task, the step lasts until the task is over. A step that ends within 1 ms, doesn't fail and calls nothing else is left out.
+
+```csharp
+var total = await Vittas.Trace("add up the order", () => AddUpAsync(order));
+```
+
+### RecordError
+
+```csharp
+void RecordError(Exception error)
+```
+
+Says what went wrong, for code that catches an exception and answers by itself. Whether it counts as a failure depends on the answer.
+
+```csharp
+try
+{
+    await payments.ChargeAsync(order);
+}
+catch (PaymentFailedException error)
+{
+    Vittas.RecordError(error);
+    return Results.StatusCode(502);
+}
+```
+
+### Job
+
+```csharp
+T Job<T>(string name, Func<T> work, IEnumerable<KeyValuePair<string, string>>? headers = null)
+void Job(string name, Action work, IEnumerable<KeyValuePair<string, string>>? headers = null)
+```
+
+Runs one background job as a trace of its own. With the [headers](#headers) of a message, it continues the trace of the request that sent it.
+
+Use one name for each kind of job. An ID in it would make every run a job of its own.
+
+```csharp
+await Vittas.Job("nightly report", () => SendReportAsync());
+
+await Vittas.Job("receipts", () => SendReceiptAsync(message), message.Headers);
+```
+
+[More about background jobs](/docs/sdks/services-and-jobs#background-jobs)
+
+### Headers
+
+```csharp
+IReadOnlyDictionary<string, string> Headers()
+```
+
+Gives what a message has to carry, so that its [job](#job) continues this trace. Empty outside of a request or job.
+
+[More about following a job](/docs/sdks/services-and-jobs#follow-a-job-back-to-its-request)
+
+### TraceRedis
+
+```csharp
+T TraceRedis<T>(T connection)
+```
+
+Makes a step of each command that a connection of StackExchange.Redis sends, and returns the same connection. Call it once, where the app connects.
+
+```csharp
+var redis = Vittas.TraceRedis(await ConnectionMultiplexer.ConnectAsync("localhost"));
+```
+
+### Counter
+
+```csharp
+VittasCounter Counter(string name, string? unit = null, string? description = null)
+```
+
+Counts something that happens. It returns an object with `Add(value, attributes)`. Keep it in a static field.
+
+```csharp
+static readonly VittasCounter OrdersCreated =
+    Vittas.Counter("orders.created", "{order}", "Orders that were paid");
+
+OrdersCreated.Add(1, ("plan", "pro"));
+```
+
+### Histogram
+
+```csharp
+VittasHistogram Histogram(string name, string? unit = null, string? description = null)
+```
+
+Measures something whose size matters. It returns an object with `Record(value, attributes)`. Keep it in a static field.
+
+```csharp
+static readonly VittasHistogram EmailDuration = Vittas.Histogram("email.duration", "ms");
+
+var start = Stopwatch.GetTimestamp();
+await SendEmailAsync();
+EmailDuration.Record(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+```
+
+### Gauge
+
+```csharp
+void Gauge(string name, Func<double> read, string? unit = null, string? description = null)
+```
+
+Reads a value that goes up and down, such as the length of a queue. Your function is called every 30 seconds.
+
+```csharp
+Vittas.Gauge("queue.length", () => queue.Count);
+```
+
+[More about metrics](/docs/sdks/metrics#add-your-own)
+
+### Flush
+
+```csharp
+void Flush()
+```
+
+Sends what is waiting, and takes 2 seconds at most. Your app does this by itself when it ends, so you only need it when something ends the process without a chance to stop.
+
+## Fixed values
+
+| What | Value |
+| --- | --- |
+| Steps and logs are sent | Every second |
+| Metrics are sent | Every 30 seconds |
+| Data that waits while Vittas is away | 16 MB at most, each of traces, logs and metrics |
+| Longest wait when the app ends | 2 seconds |

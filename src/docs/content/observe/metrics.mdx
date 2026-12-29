@@ -104,6 +104,12 @@ CREATED.add(1, Map.of("plan", "pro"));
 Vittas::counter('orders.created')->add(1, ['plan' => 'pro']);
 ```
 
+```csharp .NET
+static readonly VittasCounter OrdersCreated = Vittas.Counter("orders.created");
+
+OrdersCreated.Add(1, ("plan", "pro"));
+```
+
 </Tabs>
 
 It shows up here within half a minute. See [send metrics](/docs/sdks/metrics).
