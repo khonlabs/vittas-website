@@ -106,6 +106,15 @@ Add the exporter to the pipelines you already have. A Collector also listens on 
   Don't sample in your app or in the Collector. Vittas counts what it receives, so requests that were dropped on the way are missing from every number. Let Vittas [choose which traces to keep](/docs/manage/sampling) instead.
 </Warning>
 
+## What Vittas doesn't store
+
+Some instrumentation collects more than an error needs. Vittas leaves these attributes out when they arrive, whoever sent them:
+
+- Bodies of requests and answers, such as `http.request.body`, and cookies
+- Headers of HTTP and gRPC whose name says that they hold a secret, such as `authorization`, `set-cookie` and `x-api-key`
+
+Sizes, other headers and attributes that your app named itself stay.
+
 ## How Vittas reads your data
 
 Vittas follows the OpenTelemetry semantic conventions. The better your instrumentation follows them, the more you see.

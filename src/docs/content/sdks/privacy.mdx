@@ -21,13 +21,13 @@ The SDK runs inside your app, so you should know what it does there. It works fr
 | How big the body was, not what is in it | 2,048 bytes |
 | Queries without their values, and only the name of a Redis command | `SELECT * FROM orders WHERE id = $1`, `GET` |
 | The address of another service, in the same way and without its query string | `https://api.example.com/users/:id` |
-| Errors with their type, message and stack trace. What a database repeats from a query becomes `?` | `TypeError: x is undefined` |
+| Errors with their type, message and stack trace. What a database repeats from a query becomes `?`, and so does every email address | `TypeError: x is undefined` |
 | Which fields failed validation, and which rule, but not the value | `body.amount: isInt` |
 | Your logs, without [secrets](/docs/sdks/logs#secrets) | `Order created` |
 | Memory, processor use and your own metrics | 182 MB |
 | Name of the machine, version of Bun, Node.js, Python, Go, PHP, Java or .NET, when the process started | `api-1`, Bun 1.5 |
 
-The message of an error holds what your app wrote into it, such as an ID or an email, so leave out what must not leave your app. Messages longer than 8,192 characters and stack traces longer than 16,384 are cut.
+The message of an error holds what your app wrote into it, such as an ID or a name, so leave out what must not leave your app. Messages longer than 8,192 characters and stack traces longer than 16,384 are cut.
 
 <Note>
   All of this goes only to your own Vittas. Nothing is sent to the people who make it.

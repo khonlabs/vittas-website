@@ -126,15 +126,20 @@ A log is sent the way your app wrote it, except for values that are named like a
 | `password: hunter2` | `password: [Redacted]` |
 | `Authorization: Bearer abc` | `Authorization: [Redacted]` |
 | `postgres://app:hunter2@db/shop` | `postgres://app:[Redacted]@db/shop` |
+| `got eyJhbGciOi...` | `got [Redacted]` |
 
-This covers names that contain password, secret, token, authorization, cookie, API key, private key or credential, in text and in attributes.
+This covers names that contain password, secret, token, authorization, cookie, API key, access key, private key or credential, in text and in attributes. A JSON Web Token is hidden whatever it is called.
 
 ### Lines about an error
 
-A line about an error often repeats what a database or a parser said, such as the email that is already taken. In TypeScript, Python, Go, Java and .NET, the SDK takes such values out of lines at the level `error` and above, the same way as in [errors](/docs/sdks/privacy#what-is-sent). They become `?`. In Python and Java this also covers what libraries write at any level, such as Django and Tomcat. Your own lines at other levels stay as you wrote them.
+A line about an error often repeats what a database or a parser said, such as the email that is already taken. The SDK takes such values out of lines at the level `error` and above, the same way as in [errors](/docs/sdks/privacy#what-is-sent). They become `?`.
+
+- **Every email address in such a line becomes `?`**, also one that you wrote on purpose, because the SDK can't tell it from one of a customer.
+- **In Python and Java, lines of libraries are cleaned at every level**, such as those of Django and Tomcat. In the other languages, a line at another level is cleaned when it has the error with it.
+- **All other lines stay as you wrote them**, with the email addresses in them.
 
 <Warning>
-  The SDK can't recognize other private data, such as a name or an address in a sentence. Don't write to a log what must not leave your app.
+  The SDK can't recognize other private data, such as a name in a sentence. Don't write to a log what must not leave your app.
 </Warning>
 
 What your logger hides itself is hidden from Vittas as well with `redact` of pino and with `ReplaceAttr` in the `slog.HandlerOptions` of Go. A pattern or a layout of Logback or Log4j doesn't count, and neither does a `slog` handler that you wrote yourself, because the SDK reads a line before they do.

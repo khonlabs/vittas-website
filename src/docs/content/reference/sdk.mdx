@@ -160,7 +160,7 @@ Import them from the package of your framework, such as `@vittas/express`. They 
 
 ```ts
 traceService(object, name)
-traceService(Class)
+traceService(Class, name)
 traceService(fn, name)
 ```
 
@@ -171,7 +171,7 @@ Shows every method of an object or a class as a step, such as `orders.create`. M
 </Field>
 
 <Field name="name" type="string">
-  What comes before the name of the method. Only for an object, because a class has a name.
+  What comes before the name of the method. A class has a name already, so give one only when your build takes it away, as Next.js does.
 </Field>
 
 <Field name="Class" type="class">
