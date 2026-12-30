@@ -66,7 +66,7 @@ The SDK for [chi](https://go-chi.io) 5.2 or later sends every step of your app t
 </Steps>
 
 <Warning>
-  Use `vittaschi.NewRouter()` for the routers that you mount too. chi joins the functions of a router as soon as it gets them, so of a router that `chi.NewRouter()` made, only the route is known.
+  Use `vittaschi.NewRouter()` for the routers that you mount too. chi joins the functions of a router as soon as it gets them, so a router that `chi.NewRouter()` made is one step, such as `router on /old`, with its route.
 </Warning>
 
 The result is a `chi.Router`. Where your code says `*chi.Mux`, change that to `chi.Router`:
@@ -206,6 +206,10 @@ order, err := orders.Find(r.Context(), chi.URLParam(r, "id"))
 ## Good to know
 
 - What `chi.Walk` and `docgen` show are the functions of the SDK around yours.
+- A router of `chi.NewRouter()` only takes a router of its own type as one that shares its pages for unknown routes. When you mount one of the SDK on it, mount its `Mux`: `r.Mount("/api", api.Mux)`. A function that takes a `*chi.Mux`, such as `middleware.SupressNotFound`, gets `r.Mux` too.
+- Middleware that looks at the type of `next` finds a function of the SDK.
+- After `next`, `r.PathValue` can be empty in middleware, when one behind it gave the request a new context. `chi.URLParam` always works.
+- When you set the API key in code, give it to the router that you make first. Functions that a router gets before the SDK has started are not measured.
 
 ## Next steps
 

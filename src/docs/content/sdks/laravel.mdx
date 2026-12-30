@@ -195,7 +195,7 @@ POST /api/orders    request  10.6 ms   422
 | Emails | A step such as `send OrderShipped`, without who gets it or what it says |
 | `dispatch()->afterResponse()` and `defer()` | Steps in the request that started them, which doesn't get longer |
 
-When a form request or `$request->validate()` rejects a request, the step says which fields were wrong and which rules they broke, such as `items.*.amount: min`. What the caller sent never leaves your app.
+When a form request or `$request->validate()` rejects a request, the step says which fields were wrong and which rules they broke, such as `items.*.amount: min`. The value that the caller sent is not in it.
 
 ### More than HTTP
 
@@ -285,14 +285,19 @@ What you give to `report()` counts as an error already. Call `Vittas::recordErro
 
 ## What it costs
 
-A request has its answer before anything is sent. Until then, the package took 0.4 ms for a short request, and 2 ms for one with a guard, Redis and three queries that takes 22 ms without it. Sending keeps the process of PHP busy for about 1 ms more, and for 2 seconds at most when Vittas doesn't answer. Then only one request in a while tries again.
+A request has its answer before anything is sent. Until then, the package took 0.4 ms for a short request, and 2 ms for one with a guard, Redis and three queries that takes 22 ms without it. Sending keeps the process of PHP busy for about 1 ms more, and for 2 seconds at most when Vittas doesn't answer. Then, and when sending takes longer than a second, only one request in a while tries again, and the data of the others is left out.
+
+This needs PHP-FPM, FrankenPHP, LiteSpeed or Octane, which can end an answer before the work is done. With `mod_php` of Apache and with `php artisan serve`, the caller waits for the sending too. A queue worker sends between its jobs, so a long job shows up when it has ended.
+
+Laravel's events for Redis are on with the package. A listener for `*` gets those too, so it must not use Redis itself.
 
 ## What it doesn't measure
 
-- **An app with its own OpenTelemetry.** The package doesn't join it, so both would send the same request. [Send to Vittas with yours](/docs/sdks/opentelemetry), or remove it and use this package, which shows more.
+- **An app with its own OpenTelemetry.** The package doesn't use it and leaves it as it is. When yours also sends to Vittas, each request is there twice, so send only one of them there.
 - **Methods of your own classes** without [the extension](#show-your-services), which includes the resolvers of Lighthouse.
 - **Handlers of exceptions** in `bootstrap/app.php`. The exception itself is there.
 - **Ticks and concurrent tasks of Octane, and messages of Laravel Reverb.**
+- **Queries of a connection without events**, such as after `DB::unsetEventDispatcher()`.
 - **MongoDB**, and queries over a connection of PDO that your code opened itself.
 - **The type of a database error that your code catches.** The step only says that the query failed.
 

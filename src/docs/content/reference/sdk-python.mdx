@@ -3,7 +3,7 @@ title: "Python SDK options and functions"
 description: "Every option, environment variable and function of the Vittas SDK for Python: trace, job, headers, record_error, counter, histogram, gauge and more."
 ---
 
-The SDK for Python is one package, `vittas`, for [FastAPI](/docs/sdks/fastapi) and [Django](/docs/sdks/django). You need none of the options when your app has the `.env` from the **Connect** page.
+The SDK for Python is one package, `vittas`, for [FastAPI](/docs/sdks/fastapi), [Django](/docs/sdks/django) and [Flask](/docs/sdks/flask). You need none of the options when your app has the `.env` from the **Connect** page.
 
 ## Start the SDK
 
@@ -26,6 +26,13 @@ INSTALLED_APPS = [
 VITTAS = {"service": "shop"}
 ```
 
+```python Flask
+from flask import Flask
+from vittas.flask import vittas
+
+app = vittas(Flask(__name__), service="shop")
+```
+
 ```python Without a web server
 import vittas
 
@@ -41,7 +48,7 @@ Calling it twice does nothing the second time. While pytest, unittest or the tes
 An option wins over the variable for the same thing. Logs and metrics are the exception: they are off as soon as one of the two says so.
 
 <Field name="service" type="str">
-  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then the title of the FastAPI app or the name of the Django project, then the name in `pyproject.toml`.
+  The name of this app in Vittas. Without it, `OTEL_SERVICE_NAME`, then the title of the FastAPI app, or the name of the Django project or the Flask app, then the name in `pyproject.toml`.
 </Field>
 
 <Field name="endpoint" default="http://localhost:4318" type="str">
@@ -61,7 +68,7 @@ An option wins over the variable for the same thing. Logs and metrics are the ex
 </Field>
 
 <Field name="layers" type="dict[str, Layer]">
-  Sets the layer of a middleware or a dependency by its name, when the SDK guesses wrong. The layers are `middleware`, `guard`, `pipe`, `handler` and `provider`.
+  Sets the layer of a middleware, a hook or a dependency by its name, when the SDK guesses wrong. The layers are `middleware`, `guard`, `pipe`, `handler` and `provider`.
 </Field>
 
 <Field name="logs" default="True" type="bool">
@@ -76,7 +83,7 @@ The SDK reads the [same variables](/docs/reference/sdk#environment-variables) as
 
 ## Layers
 
-Permissions of Django, REST Framework and Ninja, and everything in `fastapi.security`, are guards. For middleware and other dependencies, the SDK goes by the name.
+Permissions of Django, REST Framework and Ninja, and everything in `fastapi.security`, are guards. For middleware, hooks and other dependencies, the SDK goes by the name.
 
 | Layer | Names |
 | --- | --- |
@@ -95,7 +102,7 @@ Import them from the package `vittas`. They do nothing while the SDK is off, and
 | [`job`](#job) | Give work outside of a request its own trace |
 | [`headers`](#headers) | Let a job continue the trace of its request |
 | [`counter`](#counter), [`histogram`](#histogram), [`gauge`](#gauge) | Send your own metrics |
-| [`start`](#start) | Start the SDK without FastAPI or Django |
+| [`start`](#start) | Start the SDK without a web framework |
 | [`flush`](#flush) | Send what is waiting before your process ends |
 
 ### trace
@@ -246,7 +253,7 @@ gauge("queue.length", lambda: len(waiting))
 start(**options)
 ```
 
-Starts the SDK in a process without FastAPI or Django, such as a worker. It takes the same [options](#options). Calling it again does nothing.
+Starts the SDK in a process without FastAPI, Django or Flask, such as a worker. It takes the same [options](#options). Calling it again does nothing.
 
 ```python
 import vittas
@@ -278,7 +285,6 @@ os._exit(0)
 | --- | --- |
 | Steps and logs are sent | Every second |
 | Metrics are sent | Every 30 seconds |
-| Steps that wait at most | 8,192 |
-| A batch is tried for | About 5 seconds, then dropped |
+| Data that waits while Vittas is away | 16 MB at most, each of traces, logs and metrics |
 | Longest text of a value | 16,384 characters |
 | Longest wait when the app ends | 2 seconds |

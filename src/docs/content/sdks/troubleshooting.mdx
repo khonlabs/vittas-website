@@ -9,13 +9,13 @@ When something your app does is missing in Vittas, the log of your app is the fi
 
 | Message | What to do |
 | --- | --- |
-| `No API key is set, so nothing is sent` | Copy the `.env` from **Settings > Connect**. On Node.js, start your app with `node --env-file=.env`. In Python, Go and Java, the file has to be in the folder where your app runs. In Laravel, run `php artisan config:cache` when you cache your settings |
+| `No API key is set, so nothing is sent` | Copy the `.env` from **Settings > Connect**. On Node.js, start your app with `node --env-file=.env`. In Python, Go and Java, the file has to be in the folder where your app runs, and in .NET in the folder of your project. In Laravel, run `php artisan config:cache` when you cache your settings |
 | `The API key is wrong or has been revoked` | Create a new key on **Settings > API keys** and replace the old one |
 | `Cannot send data to ...` | Vittas isn't running, or the address is wrong for the place your app runs in. Your app keeps working |
 | `... answered HTTP 503` | The receiver has too much waiting. The data is sent again. If it stays, see [the installation](/docs/self-hosting/troubleshooting#receiving-data) |
 | `... answered HTTP 404` | Something else listens at this address, or your proxy doesn't know the receiver yet. Compare it with the address on **Settings > Connect** |
 | `More data is waiting ... than the app should keep in memory` | Vittas was away for too long, so new data is dropped until it is back |
-| `This app already sets up OpenTelemetry` | The SDK only adds framework steps, and they go where your own setup sends them |
+| `Bun tells about requests made with fetch from version 1.5 on` | Update Bun to see these requests. Everything else is measured |
 | `Routes that were added before vittasgin.Use are not measured` | Call `vittasgin.Use` right after `gin.New()` or `gin.Default()` |
 | `Sending data works again` | Nothing. The problem is over |
 
@@ -70,6 +70,10 @@ Check that the variables reach the container too. An `.env` file next to a Compo
   Maven refuses an address without HTTPS, except `localhost`. Use HTTPS, or [allow the address in your settings](/docs/sdks/spring-boot#maven-and-an-address-without-https).
 </Accordion>
 
+<Accordion title="dotnet can't find the package">
+  NuGet asked nuget.org, which doesn't know the SDK. Put the [`nuget.config`](/docs/sdks/aspnet-core#install) next to your project, and copy it into your image before `dotnet restore`.
+</Accordion>
+
 <Accordion title="The download works on your machine, but not while an image is built">
   During a build, `localhost` is the build container. Use an address that it can reach, such as `host.docker.internal` or the domain of your receiver.
 </Accordion>
@@ -88,12 +92,20 @@ Check that the variables reach the container too. An `.env` file next to a Compo
   Call `vittas()` right after `fastify()`, before your first hook, plugin or route.
 </Accordion>
 
-<Accordion title="A router of a chi app only shows its route">
+<Accordion title="A router of a chi app is only one step">
   Make it with `vittaschi.NewRouter()`, also when you mount it on another router.
 </Accordion>
 
+<Accordion title="Middleware or routes of a net/http app are missing">
+  Join your middleware with `vittashttp.Chain(mux, Logging, RequireUser)`, not with `Logging(RequireUser(mux))`. See [Show your middleware](/docs/sdks/net-http#show-your-middleware).
+</Accordion>
+
+<Accordion title="Routes behind http.StripPrefix are missing">
+  Give the router inside it a `Handler` of its own, for [Gorilla Mux](/docs/sdks/gorilla-mux#a-router-behind-httpstripprefix) or [net/http](/docs/sdks/net-http#a-mux-behind-httpstripprefix).
+</Accordion>
+
 <Accordion title="Every request shows twice">
-  Something else measures requests too. Remove `@hono/otel`, in Go `otelgin`, `otelhttp` and similar middleware, and in Laravel your own setup of OpenTelemetry. In Hono, wrap only the app that gets the requests, not the ones you add with `app.route()`.
+  Something else measures requests too. Remove `@hono/otel` and `@elysiajs/opentelemetry`. In Go, Laravel and Spring Boot, your own setup of OpenTelemetry must not send to Vittas as well. In Hono, wrap only the app that gets the requests, not the ones you add with `app.route()`.
 </Accordion>
 
 <Accordion title="A Spring Boot app shows no requests">
@@ -108,8 +120,12 @@ Check that the variables reach the container too. An `.env` file next to a Compo
   Laravel keeps your settings and your code in memory. Run `php artisan config:cache` when you cache your settings, `php artisan queue:restart` for queue workers, and `php artisan octane:reload` with Octane.
 </Accordion>
 
+<Accordion title="The logs of an app with Serilog are missing">
+  Call `AddVittas` after Serilog was added. The SDK says so in your terminal when the order is wrong.
+</Accordion>
+
 <Accordion title="A Python app shows nothing behind uWSGI">
-  Start uWSGI with `--enable-threads --lazy-apps`. Without them, nothing in your app can run in the background.
+  Start uWSGI with `--enable-threads`. Without it, nothing in your app can run in the background.
 </Accordion>
 
 <Accordion title="A service or a small step doesn't show">
@@ -121,7 +137,7 @@ Check that the variables reach the container too. An `.env` file next to a Compo
 </Accordion>
 
 <Accordion title="A step has the wrong layer">
-  The SDK goes by the name of a function when the framework doesn't say what it is for. Correct it with the `layers` option in [TypeScript](/docs/reference/sdk#layers), [Python](/docs/reference/sdk-python#layers), [Go](/docs/reference/sdk-go#layers), [PHP](/docs/reference/sdk-php#layers) or [Java](/docs/reference/sdk-java#layers).
+  The SDK goes by the name of a function when the framework doesn't say what it is for. Correct it with the `layers` option in [TypeScript](/docs/reference/sdk#layers), [Python](/docs/reference/sdk-python#layers), [Go](/docs/reference/sdk-go#layers), [PHP](/docs/reference/sdk-php#layers), [Java](/docs/reference/sdk-java#layers) or [.NET](/docs/reference/sdk-dotnet#layers).
 </Accordion>
 
 <Accordion title="A new version doesn't show up as a deploy">

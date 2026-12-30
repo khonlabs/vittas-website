@@ -66,7 +66,7 @@ The SDK for [Gin](https://gin-gonic.com) 1.11 or later sends every step of your 
 </Steps>
 
 <Warning>
-  Call `vittasgin.Use` right after `gin.New()` or `gin.Default()`. Routes that were added before it are not measured, and the SDK says so in your terminal. If you use `otelgin`, remove it, or every request shows twice.
+  Call `vittasgin.Use` right after `gin.New()` or `gin.Default()`. Routes that were added before it are not measured, and the SDK says so in your terminal.
 </Warning>
 
 ## A full example
@@ -178,7 +178,8 @@ GET /orders/:id
 | A middleware that checks access | A guard, by its name |
 | Binding, such as `c.ShouldBindJSON()` | A step such as `NewOrder (body)`, when it takes 1 ms or longer or rejects the request. It says which fields were wrong |
 | Handlers | A step with the name of the function |
-| `c.JSON()` and `c.HTML()` | A step when it takes 1 ms or longer |
+| `c.JSON()` | A step when it takes 1 ms or longer |
+| `c.HTML()` | The same, once you [ask for it](#measure-your-templates) |
 | Functions with `vittas.Trace` | A step under the handler that called them |
 
 ## Show your services
@@ -206,10 +207,21 @@ if err != nil {
 }
 ```
 
+## Measure your templates
+
+The engine of your templates belongs to your app, so the SDK leaves it alone unless you ask. Say so after they are loaded:
+
+```go
+r.LoadHTMLGlob("views/*")
+r.HTMLRender = vittasgin.Views(r.HTMLRender) // [!code highlight]
+```
+
 ## Good to know
 
 - Work that goes on after the answer needs a copy of the context, as always in Gin: `vittas.Go(c.Copy(), "send receipt", sendReceipt)`.
 - `c.HandlerNames()` lists the functions of the SDK around yours. `c.HandlerName()` still gives the name of your handler.
+- A group that was made before `vittasgin.Use` keeps the functions it had then, so its routes are not measured.
+- Gin answers a redirect for a missing or extra slash before it calls any function, so nobody can measure that one.
 
 ## Next steps
 

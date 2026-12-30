@@ -16,7 +16,7 @@ Every SDK sends these. PHP is the exception for the last two, because it has no 
 | Database connections | `db.client.connection.count` | Connections that are busy with a query or a transaction |
 | Waiting for a connection | `db.client.connection.pending_requests` | Queries that wait until a connection is free |
 
-The last two work with `pg`, `mysql2` 3.20 or later, `postgres` 4 and `Bun.sql` in TypeScript, with SQLAlchemy, asyncpg and psycopg's own pool in Python, with pgx, `database/sql` and go-redis in Go, and with HikariCP in Java.
+The last two work with `pg`, `mysql2` 3.20 or later, `postgres` 4 and `Bun.sql` in TypeScript, with SQLAlchemy, asyncpg and psycopg's own pool in Python, with pgx, `database/sql` and go-redis in Go, with HikariCP in Java, and with Npgsql and MySqlConnector in .NET.
 
 What else you get depends on the language:
 
@@ -56,6 +56,14 @@ What else you get depends on the language:
     | Heap in use | `jvm.memory.used` | Memory that your objects take |
     | Threads | `jvm.thread.count` | How many there are |
     | Garbage collection | `jvm.gc.duration` | How long your app stood still, for each kind of collection |
+  </Tab>
+  <Tab title=".NET">
+    | In Vittas | Name | What it says |
+    | --- | --- | --- |
+    | Heap in use | `dotnet.gc.last_collection.heap.size` | Memory that your objects took after the last collection |
+    | Threads | `dotnet.thread_pool.thread.count` | Threads that run the work of your app |
+    | Waiting for a thread | `dotnet.thread_pool.queue.length` | Work that waits until a thread is free. Above zero for long, something blocks your threads |
+    | Garbage collection | `dotnet.gc.pause.time` | How long your app stood still to free memory |
   </Tab>
 </Tabs>
 
@@ -111,6 +119,13 @@ Create each metric once, outside of your handlers. You can do it at the top of a
     CREATED.add(1, Map.of("plan", "pro"));
     ```
 
+    ```csharp .NET
+    static readonly VittasCounter OrdersCreated =
+        Vittas.Counter("orders.created", "{order}", "Orders that were paid");
+
+    OrdersCreated.Add(1, ("plan", "pro"));
+    ```
+
     </Tabs>
   </Tab>
   <Tab title="Histogram">
@@ -163,6 +178,14 @@ Create each metric once, outside of your handlers. You can do it at the top of a
     DURATION.record((System.nanoTime() - start) / 1e6);
     ```
 
+    ```csharp .NET
+    static readonly VittasHistogram EmailDuration = Vittas.Histogram("email.duration", "ms");
+
+    var start = Stopwatch.GetTimestamp();
+    await SendEmailAsync();
+    EmailDuration.Record(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+    ```
+
     </Tabs>
   </Tab>
   <Tab title="Gauge">
@@ -193,6 +216,10 @@ Create each metric once, outside of your handlers. You can do it at the top of a
 
     ```java Java
     Vittas.gauge("queue.length", queue::size);
+    ```
+
+    ```csharp .NET
+    Vittas.Gauge("queue.length", () => queue.Count);
     ```
 
     </Tabs>
@@ -241,12 +268,24 @@ VittasModule.forRoot({ metrics: false })
 new Elysia().use(vittas({ metrics: false }))
 ```
 
+```ts Next.js
+export const { register, onRequestError } = vittas({ metrics: false })
+```
+
+```ts TanStack Start
+export default vittas(handler, { metrics: false })
+```
+
 ```python FastAPI
 vittas(FastAPI(), metrics=False)
 ```
 
 ```python Django
 VITTAS = {"metrics": False}
+```
+
+```python Flask
+vittas(Flask(__name__), metrics=False)
 ```
 
 ```go Go
@@ -259,6 +298,10 @@ vittas.Options{WithoutMetrics: true}
 
 ```properties Spring Boot
 vittas.metrics=false
+```
+
+```csharp ASP.NET Core
+builder.Services.AddVittas(options => options.Metrics = false);
 ```
 
 ```sh Variable

@@ -51,5 +51,5 @@ Vittas finds the same slower and failing routes at 100% and at 5%.
 Logs, metrics and errors are always kept. If logs take the most space, write fewer of them, such as with a higher level in production.
 
 <Warning>
-  Leave sampling in your app or OpenTelemetry Collector off. Requests that are dropped before they reach Vittas can't be counted.
+  Leave sampling in your app or OpenTelemetry Collector off. Requests that are dropped before they reach Vittas can't be counted. With a Vittas SDK there is nothing to turn off, because it sends every request, also when [the caller doesn't record the trace](/docs/sdks/privacy#what-your-other-services-hear).
 </Warning>

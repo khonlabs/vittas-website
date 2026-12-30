@@ -3,7 +3,7 @@ title: "Trace a Fastify app with Vittas"
 description: "Install the Vittas SDK for Fastify 5 and see hooks, guards, body parsing, schema validation, handlers, services, queries and plugins by name."
 ---
 
-The SDK for [Fastify](https://fastify.dev) 5 sends every step of your app to Vittas: hooks, guards, body parsing, schema validation, handlers, error handlers, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later.
+The SDK for [Fastify](https://fastify.dev) 5 sends every step of your app to Vittas: hooks, guards, body parsing, schema validation, handlers, error handlers, services, database queries and outgoing requests. It also sends logs and metrics. It works on Bun and on Node.js 22.15 or later. Requests that your app makes with `fetch` show up on Node.js, and on Bun 1.5 or later.
 
 ## Install
 
@@ -225,7 +225,7 @@ It works with every server that is built on `graphql`, such as Apollo Server and
 
 ## See why a request was rejected
 
-When the schema of a route rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. This needs no setup, and what the caller sent never leaves your app.
+When the schema of a route rejects a request, the step says which fields were wrong and which rules they broke, such as `amount: Expected number`. This needs no setup, and the value that the caller sent is not in it.
 
 ## Next steps
 

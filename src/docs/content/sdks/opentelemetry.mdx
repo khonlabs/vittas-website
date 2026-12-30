@@ -1,6 +1,6 @@
 ---
 title: "Connect any app with standard OpenTelemetry"
-description: "Send traces, logs and metrics to Vittas from hapi, Flask, .NET, Ruby or any other app that has an OpenTelemetry SDK, over OTLP and HTTP."
+description: "Send traces, logs and metrics to Vittas from hapi, Litestar, Rust, Ruby or any other app that has an OpenTelemetry SDK, over OTLP and HTTP."
 ---
 
 Vittas receives standard OpenTelemetry, so any app that has an OpenTelemetry SDK can connect. You set three variables, and often change no code. If there is a [Vittas SDK](/docs/sdks/overview) for your framework, use that one, because it shows more.
@@ -52,9 +52,9 @@ bun --preload @opentelemetry/auto-instrumentations-node/register app.js
 
 It also works with the frameworks that have a Vittas SDK, but shows less of them.
 
-## Flask and other Python frameworks
+## Other Python frameworks
 
-FastAPI and Django have [their own SDK](/docs/sdks/fastapi). This works for Flask, Litestar and others. The [OpenTelemetry guide for Python](https://opentelemetry.io/docs/zero-code/python/) has the details.
+FastAPI, Django and Flask have [their own SDK](/docs/sdks/overview#python). This works for Starlette, Litestar and others. The [OpenTelemetry guide for Python](https://opentelemetry.io/docs/zero-code/python/) has the details.
 
 ```sh
 pip install opentelemetry-distro opentelemetry-exporter-otlp
@@ -105,6 +105,15 @@ Add the exporter to the pipelines you already have. A Collector also listens on 
 <Warning>
   Don't sample in your app or in the Collector. Vittas counts what it receives, so requests that were dropped on the way are missing from every number. Let Vittas [choose which traces to keep](/docs/manage/sampling) instead.
 </Warning>
+
+## What Vittas doesn't store
+
+Some instrumentation collects more than an error needs. Vittas leaves these attributes out when they arrive, whoever sent them:
+
+- Bodies of requests and answers, such as `http.request.body`, and cookies
+- Headers of HTTP and gRPC whose name says that they hold a secret, such as `authorization`, `set-cookie` and `x-api-key`
+
+Sizes, other headers and attributes that your app named itself stay.
 
 ## How Vittas reads your data
 

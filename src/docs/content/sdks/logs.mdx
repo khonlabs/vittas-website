@@ -14,11 +14,12 @@ The Vittas SDK sends the logs of your app without any setup. A line that was wri
 | Go | `log`, `log/slog`, and the loggers of Echo and Fiber |
 | PHP | `Log`, `logger()` and every channel of Laravel |
 | Java | SLF4J, Logback, Log4j and `java.util.logging` |
+| .NET | `ILogger`, and [Serilog](https://serilog.net) when you add Vittas after it |
 
 - Lines from pino arrive after its own `redact` was applied.
 - The access logs of Python servers, such as uvicorn and gunicorn, aren't sent, because every request is in Vittas already.
 - A line that goes through several loggers, such as NestJS on top of `console`, counts once.
-- `print` in Python, `echo` and `error_log()` in PHP and `System.out` in Java are not logs, so they aren't sent.
+- `print` in Python, `echo` and `error_log()` in PHP, `System.out` in Java and `Console.WriteLine` in .NET are not logs, so they aren't sent.
 - When you log an error, its stack trace is kept next to the message.
 - What you add to a line becomes its attributes, so these have a `userId` you can read in Vittas:
 
@@ -42,6 +43,10 @@ Log::info('Order created', ['userId' => $user->id]);
 
 ```java SLF4J
 log.atInfo().addKeyValue("userId", user.id()).log("Order created");
+```
+
+```csharp ILogger
+logger.LogInformation("Order created for {UserId}", user.Id);
 ```
 
 </Tabs>
@@ -101,6 +106,11 @@ log.atInfo().addKeyValue("userId", user.id()).log("Order created");
   <Tab title="Java">
     A logger that writes through SLF4J, Logback or Log4j needs nothing. Lines that your settings leave out are not sent either.
   </Tab>
+  <Tab title=".NET">
+    A library that writes through `ILogger` needs nothing. The levels in `Logging:LogLevel` hold for Vittas too, and `Logging:Vittas:LogLevel` sets them for Vittas alone.
+
+    With Serilog, its own `MinimumLevel` decides. Lines that you write with the static `Log.Information` only arrive with `AddSerilog(..., writeToProviders: true)`.
+  </Tab>
 </Tabs>
 
 ## Levels
@@ -116,11 +126,20 @@ A log is sent the way your app wrote it, except for values that are named like a
 | `password: hunter2` | `password: [Redacted]` |
 | `Authorization: Bearer abc` | `Authorization: [Redacted]` |
 | `postgres://app:hunter2@db/shop` | `postgres://app:[Redacted]@db/shop` |
+| `got eyJhbGciOi...` | `got [Redacted]` |
 
-This covers names that contain password, secret, token, authorization, cookie, API key, private key or credential, in text and in attributes.
+This covers names that contain password, secret, token, authorization, cookie, API key, access key, private key or credential, in text and in attributes. A JSON Web Token is hidden whatever it is called.
+
+### Lines about an error
+
+A line about an error often repeats what a database or a parser said, such as the email that is already taken. The SDK takes such values out of lines at the level `error` and above, the same way as in [errors](/docs/sdks/privacy#what-is-sent). They become `?`.
+
+- **Every email address in such a line becomes `?`**, also one that you wrote on purpose, because the SDK can't tell it from one of a customer.
+- **In Python and Java, lines of libraries are cleaned at every level**, such as those of Django and Tomcat. In the other languages, a line at another level is cleaned when it has the error with it.
+- **All other lines stay as you wrote them**, with the email addresses in them.
 
 <Warning>
-  The SDK can't recognize other private data, such as a name or an address in a sentence. Don't write to a log what must not leave your app.
+  The SDK can't recognize other private data, such as a name in a sentence. Don't write to a log what must not leave your app.
 </Warning>
 
 What your logger hides itself is hidden from Vittas as well with `redact` of pino and with `ReplaceAttr` in the `slog.HandlerOptions` of Go. A pattern or a layout of Logback or Log4j doesn't count, and neither does a `slog` handler that you wrote yourself, because the SDK reads a line before they do.
@@ -143,12 +162,24 @@ VittasModule.forRoot({ logs: false })
 new Elysia().use(vittas({ logs: false }))
 ```
 
+```ts Next.js
+export const { register, onRequestError } = vittas({ logs: false })
+```
+
+```ts TanStack Start
+export default vittas(handler, { logs: false })
+```
+
 ```python FastAPI
 vittas(FastAPI(), logs=False)
 ```
 
 ```python Django
 VITTAS = {"logs": False}
+```
+
+```python Flask
+vittas(Flask(__name__), logs=False)
 ```
 
 ```go Go
@@ -161,6 +192,10 @@ vittas.Options{WithoutLogs: true}
 
 ```properties Spring Boot
 vittas.logs=false
+```
+
+```csharp ASP.NET Core
+builder.Services.AddVittas(options => options.Logs = false);
 ```
 
 ```sh Variable

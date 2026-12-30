@@ -93,6 +93,13 @@ export const SECTIONS: Section[] = [
         title: 'TypeScript',
         lists: [
           {
+            title: 'Full stack',
+            pages: [
+              { slug: 'sdks/nextjs', label: 'Next.js' },
+              { slug: 'sdks/tanstack-start', label: 'TanStack Start' },
+            ],
+          },
+          {
             title: 'Backend',
             pages: [
               { slug: 'sdks/express', label: 'Express' },
@@ -110,6 +117,7 @@ export const SECTIONS: Section[] = [
         pages: [
           { slug: 'sdks/fastapi', label: 'FastAPI' },
           { slug: 'sdks/django', label: 'Django' },
+          { slug: 'sdks/flask', label: 'Flask' },
         ],
       },
       {
@@ -120,6 +128,8 @@ export const SECTIONS: Section[] = [
           { slug: 'sdks/fiber', label: 'Fiber' },
           { slug: 'sdks/echo', label: 'Echo' },
           { slug: 'sdks/chi', label: 'chi' },
+          { slug: 'sdks/gorilla-mux', label: 'Gorilla Mux' },
+          { slug: 'sdks/net-http', label: 'net/http' },
         ],
       },
       {
@@ -129,6 +139,10 @@ export const SECTIONS: Section[] = [
       {
         title: 'Java',
         pages: [{ slug: 'sdks/spring-boot', label: 'Spring Boot' }],
+      },
+      {
+        title: '.NET',
+        pages: [{ slug: 'sdks/aspnet-core', label: 'ASP.NET Core' }],
       },
       {
         title: 'Guides',
@@ -154,6 +168,7 @@ export const SECTIONS: Section[] = [
           { slug: 'reference/sdk-go', label: 'Go SDK' },
           { slug: 'reference/sdk-php', label: 'PHP SDK' },
           { slug: 'reference/sdk-java', label: 'Java SDK' },
+          { slug: 'reference/sdk-dotnet', label: '.NET SDK' },
           { slug: 'reference/http-api', label: 'HTTP API' },
           { slug: 'reference/webhooks', label: 'Webhook payloads' },
           { slug: 'reference/mcp-tools', label: 'MCP tools' },

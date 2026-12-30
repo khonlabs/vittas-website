@@ -1,9 +1,9 @@
 ---
 title: "TypeScript SDK options, variables and functions"
-description: "Every option, environment variable and function of the Vittas SDKs for Express, NestJS, Hono, Elysia, Fastify and Koa, with defaults and types."
+description: "Every option, environment variable and function of the Vittas SDKs for Express, NestJS, Hono, Elysia, Fastify, Koa, Next.js and TanStack Start, with defaults and types."
 ---
 
-The SDKs for Express, NestJS, Hono, Elysia, Fastify and Koa share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
+The SDKs for Express, NestJS, Hono, Elysia, Fastify, Koa, Next.js and TanStack Start share the same options and functions. You need none of the options when your app has the `.env` from the **Connect** page. There are separate pages for [Python](/docs/reference/sdk-python), [Go](/docs/reference/sdk-go), [PHP](/docs/reference/sdk-php) and [Java](/docs/reference/sdk-java).
 
 ## Start the SDK
 
@@ -44,6 +44,21 @@ const app = vittas(fastify(), options)
 import { vittas } from '@vittas/koa'
 
 const app = vittas(new Koa(), options)
+```
+
+```ts Next.js
+import { vittas } from '@vittas/nextjs'
+
+// In instrumentation.ts
+export const { register, onRequestError } = vittas(options)
+```
+
+```ts TanStack Start
+import handler from '@tanstack/react-start/server-entry'
+import { vittas } from '@vittas/tanstack-start'
+
+// In src/server.ts
+export default vittas(handler, options)
 ```
 
 ```ts Without a web server
@@ -145,7 +160,8 @@ Import them from the package of your framework, such as `@vittas/express`. They 
 
 ```ts
 traceService(object, name)
-traceService(Class)
+traceService(Class, name)
+traceService(fn, name)
 ```
 
 Shows every method of an object or a class as a step, such as `orders.create`. Methods that end within 1 ms, don't fail and call nothing are left out.
@@ -155,11 +171,15 @@ Shows every method of an object or a class as a step, such as `orders.create`. M
 </Field>
 
 <Field name="name" type="string">
-  What comes before the name of the method. Only for an object, because a class has a name.
+  What comes before the name of the method. A class has a name already, so give one only when your build takes it away, as Next.js does.
 </Field>
 
 <Field name="Class" type="class">
   A class instead of an object. Its static methods are included.
+</Field>
+
+<Field name="fn" type="function">
+  One `async` or arrow function that is the whole service. Use the function that you get back.
 </Field>
 
 ```ts src/orders.ts
@@ -335,4 +355,4 @@ new Worker('receipts', traceJob('receipts', sendReceipt), { connection })
 
 ## With your own OpenTelemetry
 
-When your app sets up OpenTelemetry before the SDK starts, the SDK only adds the steps of the framework. They go where your setup sends them, and logs and metrics stay as you configured them. The SDK says so once in the log of your app.
+An app that sets up OpenTelemetry keeps its setup and everything it sends. The SDK runs beside it, and Vittas gets complete traces of its own. Both measure, so your app pays for both. When you want only one, remove the other.

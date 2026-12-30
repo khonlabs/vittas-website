@@ -15,7 +15,7 @@ yarn add @vittas/${sdk}@${fileOf(sdk)}`
 
 /** How each package manager installs packages, of which an SDK of Vittas comes from the receiver. */
 function installs(packages: string): Record<string, string> {
-  const [, sdk] = packages.match(/^@vittas\/(\w+)$/) ?? []
+  const [, sdk] = packages.match(/^@vittas\/([\w-]+)$/) ?? []
   const source = sdk ? fileOf(sdk) : packages
   return {
     npm: `npm install ${source}`,

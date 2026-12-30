@@ -45,6 +45,29 @@ ${setup.map((line) => `\t${line}`).join('\n')}
   }
 }
 
+/** Go frameworks whose finished router goes to the server through the SDK. */
+const served = (id: string, name: string, sdk: string, router: string, imports: string[]): Framework => {
+  const packages = [...imports, `${GO}/${sdk}`]
+  return {
+    id,
+    name,
+    file: 'main.go',
+    code: `import (
+\t"net/http"
+
+${packages.map((one) => `\t"${one}"`).join('\n')}
+)
+
+func main() {
+\t${router}
+\t// Your middleware and routes
+
+\thttp.ListenAndServe(":3000", ${sdk}.Handler(${router.split(' ')[0]}))
+}`,
+    added: [3 + packages.length, 10 + packages.length],
+  }
+}
+
 /** In the same order as in the menu of the docs. */
 export const LANGUAGES: { language: string; frameworks: Framework[] }[] = [
   {
@@ -77,6 +100,25 @@ const app = new Elysia().use(vittas())`,
       },
       wrapped('fastify', 'Fastify', "import fastify from 'fastify'", 'fastify()'),
       wrapped('koa', 'Koa', "import Koa from 'koa'", 'new Koa()'),
+      {
+        id: 'nextjs',
+        name: 'Next.js',
+        file: 'instrumentation.ts',
+        code: `import { vittas } from '@vittas/nextjs'
+
+export const { register, onRequestError } = vittas()`,
+        added: [1, 3],
+      },
+      {
+        id: 'tanstack-start',
+        name: 'TanStack Start',
+        file: 'src/server.ts',
+        code: `import handler from '@tanstack/react-start/server-entry'
+import { vittas } from '@vittas/tanstack-start'
+
+export default vittas(handler)`,
+        added: [2, 4],
+      },
     ],
   },
   {
@@ -86,6 +128,8 @@ const app = new Elysia().use(vittas())`,
       go('fiber', 'Fiber', ['app := vittasfiber.New(fiber.Config{})'], 'github.com/gofiber/fiber/v3'),
       go('echo', 'Echo', ['e := vittasecho.New()']),
       go('chi', 'chi', ['r := vittaschi.NewRouter()']),
+      served('gorilla-mux', 'Gorilla Mux', 'vittasmux', 'r := mux.NewRouter()', ['github.com/gorilla/mux']),
+      served('net-http', 'net/http', 'vittashttp', 'mux := http.NewServeMux()', []),
     ],
   },
   {
@@ -110,6 +154,16 @@ app = vittas(FastAPI())`,
     # Your apps
 ]`,
         added: [2],
+      },
+      {
+        id: 'flask',
+        name: 'Flask',
+        file: 'app.py',
+        code: `from flask import Flask
+from vittas.flask import vittas
+
+app = vittas(Flask(__name__))`,
+        added: [2, 4],
       },
     ],
   },
@@ -137,6 +191,19 @@ composer require vittas/laravel
 
 # Your code stays as it is`,
         added: [1, 2, 3],
+      },
+    ],
+  },
+  {
+    language: '.NET',
+    frameworks: [
+      {
+        id: 'aspnet-core',
+        name: 'ASP.NET Core',
+        file: 'Program.cs',
+        code: `var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddVittas();`,
+        added: [2],
       },
     ],
   },

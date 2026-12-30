@@ -26,6 +26,7 @@ What this means in each language:
 | Go | That `go build` wrote into the executable | The executable | `APP_ENV=production` | None |
 | Laravel | Of the git checkout, or the one that Deployer wrote down | Your code, settings, views, migrations and `composer.lock` | `APP_ENV=production` | None |
 | Spring Boot | In `git.properties`, which the [plugins that Spring Boot recommends](https://docs.spring.io/spring-boot/how-to/build.html) write | Your classes and libraries | A profile named `production` or `prod` | `pom.xml` or `build.gradle` |
+| ASP.NET Core | That `dotnet build` wrote into your app | Your compiled code and its libraries | `ASPNETCORE_ENVIRONMENT=Production`, which is also the default | The `Version` of your project |
 
 When a service starts to send data with another version than the one that ran before, Vittas counts that as a [deploy](/docs/observe/deploys). This includes going back to an older version.
 
@@ -57,6 +58,7 @@ The environment, such as `production` or `staging`, says where this copy of your
 | Go |  | `APP_ENV` or `GO_ENV` |
 | Laravel |  | `APP_ENV` |
 | Spring Boot |  | The active profile, such as `production` or `staging` |
+| ASP.NET Core |  | `ASPNETCORE_ENVIRONMENT` |
 
 Without any of them, the app is in the environment `default`.
 

@@ -56,7 +56,14 @@ Someone in your organization may have [shared a page in public](/docs/observe/sh
 
 ## Rename a project
 
-Open **Settings > General** of the project and change its name. Links keep using the old short name, so the ones you have shared still work.
+Open **Settings > General** of the project. It has two names that you can change on their own.
+
+| Field | What it is |
+| --- | --- |
+| **Name** | The name on the screen and in alerts |
+| **Slug** | The name in links, such as `my-shop` in `?project=my-shop`. It has lowercase letters, numbers and single dashes, and no other project can have the same one |
+
+After you change the slug, links with the old one still lead to the project. That ends when you give the old slug to another project, because the links then lead there. Your apps keep sending without a change, and [webhooks](/docs/alerts/webhooks) send the new slug from then on.
 
 ## Move a project
 

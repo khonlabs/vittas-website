@@ -73,7 +73,7 @@ The SDK for [FastAPI](https://fastapi.tiangolo.com) 0.115 or later sends every s
 </Steps>
 
 <Tip>
-  uWSGI needs `--enable-threads --lazy-apps`, as for anything else that runs in the background.
+  uWSGI needs `--enable-threads`, as for anything else that runs in the background. A worker that is still busy when it stops can lose up to its last second.
 </Tip>
 
 ## A full example
@@ -152,7 +152,7 @@ POST /orders         request  1.7 ms    422
 | Making the answer | `write response`, when it takes 1 ms or longer |
 | Queries and outgoing requests | A step under whatever called them |
 
-When the input is wrong, the step says which fields and which rules they broke, such as `body.items.*.amount: greater_than`. What the caller sent never leaves your app.
+When the input is wrong, the step says which fields and which rules they broke, such as `body.items.*.amount: greater_than`. The value that the caller sent is not in it.
 
 ### More than HTTP
 
@@ -165,7 +165,7 @@ When the input is wrong, the step says which fields and which rules they broke, 
 
 ## Show your services
 
-What an endpoint gets from `Depends()` shows up by itself. Mark the other classes and functions that you want to see:
+What an endpoint gets from `Depends()` shows up by itself, except for methods that call themselves or that your app also keeps somewhere else, such as in a list of handlers. Mark the other classes and functions that you want to see:
 
 ```python
 from vittas import trace
@@ -232,7 +232,7 @@ async def send_report(): ...
 
 ## With your own OpenTelemetry
 
-An app that already sets up OpenTelemetry keeps its setup. The SDK then only adds its steps to it, and your setup has to send to Vittas and keep every trace. Set yours up before you call `vittas()`. Remove it to let the SDK do all of it, which shows more.
+An app that sets up OpenTelemetry keeps it as it is, also with Sentry. The SDK runs beside it, sends its own data to Vittas, and adds nothing to yours. Spans that your app makes itself only go where your setup sends them. Without a setup of your own, they go to Vittas.
 
 ## What it doesn't measure
 

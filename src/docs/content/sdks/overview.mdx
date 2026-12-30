@@ -1,15 +1,23 @@
 ---
 title: "Connect your backend to Vittas"
-description: "Choose the Vittas SDK for your framework in TypeScript, Python, Go, PHP or Java, from NestJS to FastAPI and Laravel, or use standard OpenTelemetry."
+description: "Choose the Vittas SDK for your framework in TypeScript, Python, Go, PHP, Java or .NET, from NestJS to FastAPI and Laravel, or use standard OpenTelemetry."
 ---
 
-Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is an SDK that names every step of the framework. Everything else connects with the standard OpenTelemetry SDK of its language.
+Your app sends its data to Vittas over OpenTelemetry. For 20 frameworks there is an SDK that names every step of the framework. Everything else connects with the standard OpenTelemetry SDK of its language.
 
 ## Choose your framework
 
 ### TypeScript and JavaScript
 
 <Cards>
+  <Card title="Next.js" href="/docs/sdks/nextjs">
+    Version 15 or 16
+  </Card>
+
+  <Card title="TanStack Start" href="/docs/sdks/tanstack-start">
+    Version 1.169 or later, with React
+  </Card>
+
   <Card title="Express" href="/docs/sdks/express">
     Version 4.17 or 5
   </Card>
@@ -45,6 +53,10 @@ Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is
   <Card title="Django" href="/docs/sdks/django">
     5.2 or later, also with REST Framework, Ninja and Channels
   </Card>
+
+  <Card title="Flask" href="/docs/sdks/flask">
+    3.0 or later
+  </Card>
 </Cards>
 
 ### Go
@@ -65,9 +77,17 @@ Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is
   <Card title="chi" href="/docs/sdks/chi">
     5.2 or later
   </Card>
+
+  <Card title="Gorilla Mux" href="/docs/sdks/gorilla-mux">
+    1.8
+  </Card>
+
+  <Card title="net/http" href="/docs/sdks/net-http">
+    Go without a framework
+  </Card>
 </Cards>
 
-### PHP, Java and everything else
+### PHP, Java, .NET and everything else
 
 <Cards>
   <Card title="Laravel" href="/docs/sdks/laravel">
@@ -78,8 +98,12 @@ Your app sends its data to Vittas over OpenTelemetry. For 14 frameworks there is
     3.5 or 4. You change no code.
   </Card>
 
+  <Card title="ASP.NET Core" href="/docs/sdks/aspnet-core">
+    On .NET 10 or later
+  </Card>
+
   <Card title="OpenTelemetry" href="/docs/sdks/opentelemetry">
-    hapi, Flask, .NET, Ruby and any other language.
+    hapi, Litestar, Rust, Ruby and any other language.
   </Card>
 </Cards>
 
@@ -98,7 +122,7 @@ Both ways show requests, errors, databases and calls to other services. The Vitt
 | Version of the app | Found by itself | You set it with every deploy |
 | An error that ends the process | Sent before it ends, in Go when it starts again | Usually lost |
 
-The SDKs of the five languages do the same, with a few differences that come from the language:
+The SDKs of the six languages do the same, with a few differences that come from the language:
 
 |  | Services | Databases | Jobs of a queue |
 | --- | --- | --- | --- |
@@ -107,6 +131,7 @@ The SDKs of the five languages do the same, with a few differences that come fro
 | Go | One line for each function | One line where you connect | One line |
 | PHP | Without setup with a PHP extension, one line for each piece of work without it | Without setup | Without setup |
 | Java | Without setup | Without setup | Kafka and RabbitMQ without setup, one line for others |
+| .NET | One line for each interface or piece of work | Without setup, one line for Redis | RabbitMQ, MassTransit and Quartz without setup, one line for others |
 
 ## The three variables
 
@@ -135,7 +160,7 @@ Several apps can use one key. When they belong to the same project, a request th
 
 ## Where the SDK comes from
 
-Your own Vittas serves the SDKs, so you need no account at a package registry. They are not on npm, PyPI, the public Go proxy, Packagist or Maven Central.
+Your own Vittas serves the SDKs, so you need no account at a package registry. They are not on npm, PyPI, the public Go proxy, Packagist, Maven Central or nuget.org.
 
 <Tabs>
 
@@ -170,6 +195,10 @@ composer require vittas/laravel
 </repository>
 ```
 
+```xml NuGet
+<add key="vittas" value="http://localhost:4318/sdk/nuget/index.json" allowInsecureConnections="true" />
+```
+
 </Tabs>
 
 An installation keeps the files of every older version. Your lockfile stays valid after you update Vittas, and you move to a newer SDK when you want to.
@@ -185,10 +214,11 @@ An installation keeps the files of every older version. Your lockfile stays vali
 
 | Language | Version |
 | --- | --- |
-| TypeScript and JavaScript | Bun, or Node.js 22.15 or later |
+| TypeScript and JavaScript | Bun, or Node.js 22.15 or later. Requests made with `fetch` need Bun 1.5 |
 | Python | 3.11 or later |
 | Go | 1.26 or later |
 | PHP | 8.2 or later |
 | Java | 17 or later |
+| .NET | 10 or later |
 
 Your app has to run on a server that stays up, such as a container or a virtual machine, because the SDK sends in the background after your app has answered.
