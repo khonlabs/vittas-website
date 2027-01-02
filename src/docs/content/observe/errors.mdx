@@ -33,7 +33,7 @@ An issue has the worst that its error did. When requests begin to fail because o
 <Screenshot
   name="error"
   height={1100}
-  alt="The page of a TypeError with a chart of the last 24 hours, the deploy that came right before it, and two changed files marked as being in the stack trace. The facts at the right end with a link to the same error on staging"
+  alt="The page of a TypeError with a chart of the last 24 hours, the deploy that came right before it, and two changed files marked as being in the stack trace."
   caption="An error that began right after a deploy"
 />
 
@@ -122,6 +122,8 @@ In Go, an error doesn't know where it was made. Its stack trace starts at [the f
 ## Resolve or ignore it
 
 Press **Resolve** when you have fixed it. If it happens again after that moment, it opens again, and Vittas looks for the deploy that brought it back. See [issues](/docs/observe/issues#decide-what-happens-to-it).
+
+To ask what the code does before it fails or how to fix it, press [**Ask AI**](/docs/ai/questions).
 
 To send the error to someone who can fix it, press **Share**. You can copy it as Markdown for an issue tracker, or [create a public link](/docs/observe/sharing).
 

@@ -61,6 +61,7 @@ export const SECTIONS: Section[] = [
         title: 'AI',
         pages: [
           { slug: 'ai/explanations', label: 'AI explanations' },
+          { slug: 'ai/questions', label: 'Ask AI' },
           { slug: 'ai/assistants', label: 'AI assistants' },
         ],
       },
