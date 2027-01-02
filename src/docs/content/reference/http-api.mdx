@@ -73,7 +73,7 @@ curl -i https://ingest.example.com/v1/traces \
 <Tabs>
 
 ```sh curl
-curl --fail-with-body https://ingest.example.com/v1/deploys \
+curl --fail-with-body --retry 5 https://ingest.example.com/v1/deploys \
   -H "x-vittas-key: $VITTAS_API_KEY" \
   -H "content-type: application/json" \
   -d '{

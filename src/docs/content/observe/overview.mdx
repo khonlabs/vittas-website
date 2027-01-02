@@ -43,11 +43,11 @@ When several things are wrong, you see the worst one:
 6. There are open issues
 7. An [alert](/docs/alerts/rules) is firing
 
-**Everything looks fine** only shows when Vittas looked for all of these and found none. When it can't tell, it says that instead, such as **1 of 3 requests failed** when there were too few to be sure, or **Not checked since** when a part of Vittas doesn't run.
+**Everything looks fine** only shows when Vittas looked for all of these and found none. When it can't tell, it says that instead, such as **1 of 3 requests failed** when there were too few to be sure, or **Not checked since** when a part of Vittas doesn't run, or has no network to check your addresses.
 
 Failures are counted up to an hour back, until chance can't explain them anymore. An app with many requests is judged by its last minute, and one with few by its last hour. Requests and background jobs are judged apart.
 
-**An app that goes silent** is only missed when that is unusual. Vittas compares with the same time on the last 28 days. An app that gets requests all day, every day, is missed after 5 minutes. One that nobody uses on Sundays stays quiet on Sundays. In the first weeks it takes days of silence, because nobody knows yet what is normal.
+**An app that goes silent** is only missed when that is unusual. Vittas compares with the same time on each day of the last 8 weeks. An app that gets requests all day, every day, is missed after 5 minutes. One that nobody uses on Sundays stays quiet on Sundays. In the first weeks it takes days of silence, because nobody knows yet what is normal.
 
 The list of all projects, the project menu and your [AI assistant](/docs/ai/assistants) say the same as the headline.
 
