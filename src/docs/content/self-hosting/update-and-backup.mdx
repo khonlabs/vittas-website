@@ -23,6 +23,14 @@ docker compose up -d
   An update can't be undone, because it upgrades the databases. [Export everything](/docs/self-hosting/export-and-import) first if you may want to go back.
 </Warning>
 
+### From before 0.18.0
+
+- **A reverse proxy has to send the address of the caller** at the end of `X-Forwarded-For`. Caddy and Traefik do this by themselves. Vittas limits how often one address can try to sign in, so see [what your proxy has to do](/docs/self-hosting/https#with-the-proxy-you-already-have).
+- **Rules for new errors tell about new issues of the kind Error.** They tell about each issue once, and no longer when it stops. See [how new issues are told](/docs/alerts/rules#how-new-issues-are-told).
+- **If a program of yours reads the webhook**, what a rule watches moved from `rule` to `rule.condition`, and there is a new `event` named `newIssues`. See [what a webhook holds](/docs/reference/webhooks#new-issues).
+- **Known errors of apps in Go and Python open again, once,** when you update their SDK to 0.14.0, because it names functions better.
+- **`INGEST_MEMORY_MB` has to be at least 32**, if you set it.
+
 ### From before 0.15.0
 
 Since 0.15.0, every [environment](/docs/manage/environments) has issues of its own. This has two effects, once:
