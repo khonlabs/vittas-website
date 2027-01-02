@@ -1,0 +1,63 @@
+---
+title: "Ask AI about an issue or a request"
+description: "Ask why a request failed, how your code works step by step or how to fix it, in a chat next to the page, where every statement says what it rests on."
+---
+
+Press **Ask AI** on the page of an issue, an error or a request to ask anything about it. The chat opens next to the page, so you can read both. On a smaller screen it opens over the page.
+
+It needs the same provider as an explanation. An owner or admin [connects one](/docs/ai/explanations#connect-a-provider) once for the whole organization.
+
+## Ask
+
+Pick one of the suggested questions or type your own:
+
+- Why did it fail?
+- How does this work, step by step?
+- Where does the time go?
+- How do I fix it?
+
+You can close the chat or leave the page while the AI works, and the answer is there when you come back. A next question can be about the answers before it.
+
+The AI knows only this one issue or request. For a question about the whole project, such as how last week was, connect an [AI assistant](/docs/ai/assistants).
+
+## Read an answer
+
+Every statement says what it rests on:
+
+| On the page | What it means |
+| --- | --- |
+| A link, such as a step or an error | Vittas measured it. Open the link to see the evidence. **Show this step** selects that step in the timeline |
+| **General knowledge** | It holds for programming in general, or it is advice. Nothing in your data proves it |
+| **Not in the evidence** | Vittas didn't measure what you asked for. The answer says where to look |
+
+Ordinary code checks each statement before you see it, with the [same rules as for an explanation](/docs/ai/explanations#how-the-answer-is-checked). What fails is left out, so an answer appears all at once and not word by word. It can still be wrong, so open the evidence before you change anything.
+
+You can ask in any language. Answers are in English, because the check only reads English.
+
+<Note>
+  The check was tested with statements that we wrote by hand. Answers of large models have not been measured yet.
+</Note>
+
+## Who can ask and read
+
+Everyone in the organization sees the same chat, so nobody has to ask twice. Owners and admins can ask, and delete the chat. Members can read it once there is something in it, under **AI answers**.
+
+## What is sent
+
+Nothing is sent until someone asks. Then your provider gets the question, up to 10 earlier ones of the same chat with their answers, and the evidence:
+
+| Sent | Not sent |
+| --- | --- |
+| How the request ended, and up to 40 of its steps with their names and times | The attributes of steps, except the status of an answer |
+| Its errors and its last 30 lines of the log | Values in queries |
+| For an issue, its evidence and one request as an example | Your source code, and the API keys of your projects |
+
+Emails, IPs, IDs, internet addresses, quoted text and long numbers are taken out of messages and logs first.
+
+<Warning>
+  Your question is sent as you typed it. Don't paste passwords or data about people into it.
+</Warning>
+
+## How long it is kept
+
+Questions about a request are deleted after as many days as [requests are kept](/docs/self-hosting/storage). Those about an issue stay as long as the issue. Both are in an [export](/docs/self-hosting/export-and-import).

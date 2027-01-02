@@ -118,8 +118,8 @@ For an app that runs but sends nothing, see [SDK troubleshooting](/docs/sdks/tro
   Open `https://your-domain/.well-known/oauth-protected-resource/mcp` from outside of your network. It has to answer with JSON whose `resource` is exactly the address you entered. A login page in front of Vittas, such as Cloudflare Access, keeps assistants out.
 </Accordion>
 
-<Accordion title="An AI explanation never finishes">
-  Run `docker compose logs worker`. A model on a CPU takes minutes for each issue, and Vittas stops waiting after 10 minutes.
+<Accordion title="An AI explanation or answer never finishes">
+  Run `docker compose logs worker`. A model on a CPU takes minutes for each one, and Vittas stops waiting after 10 minutes.
 </Accordion>
 
 ## Still stuck
